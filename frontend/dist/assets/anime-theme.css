@@ -1,0 +1,147 @@
+/* 星屑物语 · 动漫主题（覆盖层）
+   覆盖全局变量 + 强化按钮/卡片视觉，不改动原有功能样式。 */
+
+:root {
+  --ease-spring: cubic-bezier(.22, 1, .36, 1);
+  --ease-smooth: cubic-bezier(.4, 0, .2, 1);
+  --bg: #eaf3fc;
+  --bg-soft: #f2f8fe;
+  --card: #ffffff;
+  --border: #bfd8f0;
+  --border-strong: #8ab8e2;
+  --text: #14294a;
+  --text-2: #27456f;
+  --text-3: #3c6597;
+  --primary: #4a90d9;
+  --primary-dark: #2b6cb0;
+  --primary-weak: #dcecfa;
+  --primary-weak-2: #f0f7fd;
+  --green: #1d9e75;
+  --green-weak: #e1f5ee;
+  --amber: #ef9f27;
+  --amber-weak: #faeeda;
+  --red: #e24b4a;
+  --red-weak: #fcebeb;
+  --cyan: #378add;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --radius-lg: 28px;
+  --shadow-sm: 0 2px 8px rgba(20, 41, 74, .06);
+  --shadow: 0 8px 28px rgba(20, 41, 74, .09);
+  --shadow-lg: 0 18px 60px rgba(20, 41, 74, .14);
+
+  --el-color-primary: #2b6cb0;
+  --el-color-primary-light-3: #6aa5e0;
+  --el-color-primary-light-5: #9cc3ea;
+  --el-color-primary-light-7: #cfe3f6;
+  --el-color-primary-light-8: #e3f0fb;
+  --el-color-primary-light-9: #f2f8fe;
+  --el-color-primary-dark-2: #3c6597;
+  --el-border-radius-base: 12px;
+  --el-text-color-primary: #14294a;
+  --el-text-color-regular: #27456f;
+  --el-border-color: #bfd8f0;
+  --el-border-color-light: #e6f1fb;
+  --el-fill-color-blank: #ffffff;
+}
+
+html, body, #app {
+  background: var(--bg) !important;
+  color: var(--text);
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(90, 150, 220, .10) 0 2px, transparent 2px),
+    radial-gradient(circle at 78% 12%, rgba(74, 144, 217, .12) 0 3px, transparent 3px),
+    radial-gradient(circle at 62% 82%, rgba(120, 180, 235, .10) 0 2px, transparent 2px);
+  background-size: 220px 220px, 300px 300px, 260px 260px;
+}
+
+h1, h2, h3, h4, .section-heading, .page-desc, .dashboard-head {
+  font-family: "Yuanti SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+/* ===== 卡片 ===== */
+.card, .stat-card, .kpi, .el-card {
+  background: #ffffff !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow) !important;
+  overflow: hidden;
+}
+.stat-card:hover, .kpi:hover {
+  border-color: var(--primary) !important;
+  box-shadow: 0 12px 32px rgba(43, 108, 176, .16) !important;
+}
+.stat-icon {
+  background: var(--primary-weak) !important;
+  color: var(--primary-dark) !important;
+  border-radius: 14px !important;
+}
+.kpi-accent {
+  background: var(--primary-weak) !important;
+}
+.section-heading h2 {
+  font-family: "Yuanti SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  color: var(--text) !important;
+}
+.hl, .insight-chip {
+  background: var(--primary-weak-2) !important;
+  border-color: var(--border) !important;
+  color: var(--primary-dark) !important;
+  border-radius: var(--radius-sm) !important;
+}
+.rank.top {
+  background: var(--primary-weak) !important;
+  color: var(--primary-dark) !important;
+}
+
+/* ===== 按钮 ===== */
+.el-button {
+  border-radius: var(--radius-sm) !important;
+  font-weight: 500;
+  transition: transform .2s var(--ease-spring), box-shadow .2s ease;
+}
+.el-button:not(.is-disabled):hover {
+  transform: translateY(-1px);
+}
+.el-button--primary {
+  --el-button-bg-color: #4a90d9 !important;
+  --el-button-border-color: #4a90d9 !important;
+  --el-button-hover-bg-color: #3579c4 !important;
+  --el-button-hover-border-color: #3579c4 !important;
+  --el-button-active-bg-color: #2b6cb0 !important;
+  --el-button-active-border-color: #2b6cb0 !important;
+  --el-button-text-color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(74, 144, 217, .35) !important;
+}
+.el-button--primary:not(.is-disabled):hover {
+  box-shadow: 0 6px 20px rgba(74, 144, 217, .5) !important;
+}
+.el-button--default {
+  --el-button-text-color: #27456f !important;
+  --el-button-border-color: #8ab8e2 !important;
+  --el-button-hover-text-color: #2b6cb0 !important;
+  --el-button-hover-border-color: #4a90d9 !important;
+  --el-button-hover-bg-color: #f2f8fe !important;
+}
+.el-button.is-plain, .el-button--primary.is-plain {
+  background: var(--primary-weak-2) !important;
+  border-color: var(--border) !important;
+  color: var(--primary-dark) !important;
+}
+
+/* ===== 侧边栏 / 导航 ===== */
+.el-menu {
+  background-color: var(--bg-soft) !important;
+}
+.el-menu-item.is-active {
+  background-color: var(--primary-weak) !important;
+  color: var(--primary-dark) !important;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 10px;
+}

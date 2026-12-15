@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蓝鲸鲸 · 消息接话</title>
+<style>
+:root{--pink:#d4537e;--pink-soft:#fce4ec;--mint:#1d9e75;--ink:#4b1528;--line:#f4c0d1;--bg:#fbeaf0}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);
+background:radial-gradient(circle at 15% 0,#fff 0,transparent 45%),var(--bg);min-height:100vh;padding:20px}
+.wrap{max-width:720px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}h1 small{font-size:12px;color:#993556;font-weight:400}
+.sub{color:#993556;font-size:12px;margin:0 0 18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px 20px;margin-bottom:14px;
+box-shadow:0 6px 18px -12px rgba(212,83,126,.4)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+label{font-size:12px;color:#993556}
+select{flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+.banner{padding:10px 14px;border-radius:12px;font-size:13px;margin-bottom:14px}
+.banner.warn{background:#fff3cd;color:#8a5a00;border:1px solid #ffe08a}
+.banner.ok{background:#e1f5ee;color:#0f6e56;border:1px solid #b7e4d4}
+.msg{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;display:flex;gap:10px;align-items:flex-start}
+.msg .body{flex:1;min-width:0}
+.msg .who{font-size:12px;color:var(--pink);font-weight:600}
+.msg .txt{white-space:pre-wrap;word-break:break-word;margin-top:2px}
+.msg .ts{font-size:11px;color:#aaa;margin-top:2px}
+button{padding:7px 13px;border:0;border-radius:10px;background:var(--pink);color:#fff;font:inherit;font-size:12px;cursor:pointer;flex:none}
+button:disabled{opacity:.5;cursor:wait}
+.reply{margin:6px 0 0 0;padding:10px 12px;border-radius:12px;background:var(--pink-soft);border:1px dashed var(--line);white-space:pre-wrap}
+.empty{color:#aaa;text-align:center;padding:22px}
+.tip{font-size:11.5px;color:#993556;margin-top:10px;line-height:1.7}
+a{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🐳 蓝鲸鲸 · 消息接话 <small>对导入的聊天记录让鲸鲸接一句</small></h1>
+  <p class="sub">选中一条消息 → 让蓝鲸鲸接话 → 回复会写回该群，在工作台「历史消息」里也能看到。</p>
+
+  <div id="configBanner"></div>
+
+  <div class="card">
+    <div class="row">
+      <label for="groupSel">选择群</label>
+      <select id="groupSel"><option value="">加载中…</option></select>
+      <button id="loadBtn">刷新消息</button>
+    </div>
+    <p class="tip">这里列出的是本地群（含导入的假消息）。选一条消息点「让鲸鲸接话」，鲸鲸会先回应这句具体内容。</p>
+  </div>
+
+  <div class="card">
+    <div id="msgList" class="empty">先选择一个群</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const api = (path, opt) => fetch('/api' + path, opt).then(async r => {
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+  return d;
+});
+
+async function checkConfig(){
+  try{
+    const st = await api('/qq-target');
+    const ready = st.bot && st.bot.model_ready;
+    $('configBanner').innerHTML = ready
+      ? '<div class="banner ok">✅ 大模型已配置，蓝鲸鲸可以正常接话。</div>'
+      : '<div class="banner warn">⚠️ 聊天模型密钥还没配置，鲸鲸现在回不了话。需要先在「设置」里填好大模型 API Key。</div>';
+  }catch(e){ $('configBanner').innerHTML=''; }
+}
+
+async function loadGroups(){
+  try{
+    const d = await api('/groups');
+    const items = d.items || [];
+    $('groupSel').innerHTML = items.length
+      ? items.map(g=>`<option value="${g.id}">${g.name}（${g.msg_count||0} 条）</option>`).join('')
+      : '<option value="">暂无群</option>';
+    if(items.length) loadMessages();
+  }catch(e){ $('groupSel').innerHTML='<option value="">加载失败</option>'; }
+}
+
+async function loadMessages(){
+  const gid = $('groupSel').value;
+  if(!gid){ $('msgList').innerHTML='<div class="empty">先选择一个群</div>'; return; }
+  $('msgList').innerHTML='<div class="empty">加载中…</div>';
+  try{
+    const d = await api(`/groups/${gid}/messages?size=20`);
+    const items = d.items || [];
+    if(!items.length){ $('msgList').innerHTML='<div class="empty">该群还没有消息</div>'; return; }
+    $('msgList').className='';
+    $('msgList').innerHTML = items.map(m=>`
+      <div class="msg" data-id="${m.id}">
+        <div class="body">
+          <div class="who">${m.anon} <span class="ts">${m.ts}</span></div>
+          <div class="txt"></div>
+          <div class="reply-slot"></div>
+        </div>
+        <button onclick="askWhale(${m.id}, this)">让鲸鲸接话</button>
+      </div>`).join('');
+    // 用 textContent 安全填充消息正文
+    items.forEach((m,i)=>{ $('msgList').querySelectorAll('.txt')[i].textContent = m.content; });
+  }catch(e){ $('msgList').innerHTML=`<div class="empty">加载失败：${e.message}</div>`; }
+}
+
+async function askWhale(mid, btn){
+  const gid = $('groupSel').value;
+  btn.disabled=true; btn.textContent='鲸鲸思考中…';
+  const slot = btn.closest('.msg').querySelector('.reply-slot');
+  slot.innerHTML='';
+  try{
+    const r = await api('/companion/reply-imported', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({group_id:Number(gid), message_id:mid, save:true})
+    });
+    const box=document.createElement('div'); box.className='reply';
+    box.textContent='🐳 ' + r.text + (r.saved ? '\n（已写入该群历史消息）' : '');
+    slot.appendChild(box);
+    btn.textContent='再接一次'; btn.disabled=false;
+  }catch(e){
+    const box=document.createElement('div'); box.className='reply';
+    box.style.background='#fff3cd'; box.style.color='#8a5a00';
+    box.textContent='⚠️ '+e.message;
+    slot.appendChild(box);
+    btn.textContent='重试'; btn.disabled=false;
+  }
+}
+
+$('groupSel').addEventListener('change', loadMessages);
+$('loadBtn').addEventListener('click', loadMessages);
+checkConfig();
+loadGroups();
+</script>
+</body>
+</html>

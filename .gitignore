@@ -1,0 +1,60 @@
+# 知言 Zhiyan —— Git 忽略规则
+# 原则：只提交源码与前端产物，排除运行环境、数据库、账号与聊天数据
+
+# Python 运行环境（体积巨大，且含平台相关二进制）
+/runtime/
+/backend/runtime/
+**/venv/
+**/.venv/
+**/site-packages/
+
+# 运行数据：数据库、账号凭证、聊天记录、上传/导出、日志（敏感且易变）
+/backend/data/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.sqlite
+**/*.sqlite3
+
+# 环境变量与密钥（密钥走环境变量，不入库）
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Python 缓存
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# 日志
+*.log
+/backend/*.log
+
+# Node（若后续从源码构建前端）
+node_modules/
+/frontend/node_modules/
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# 备份与临时
+*.bak
+*.tmp
+*.backup
+/.git-backup/
+
+# 前端改主题时留下的历史备份目录（冗余，不入库）
+/frontend/dist/assets/.avatar-backup/
+/frontend/dist/assets/.blue-backup/
+/frontend/dist/assets/.theme-backup/
+/frontend/dist/assets/.persona-backup/
+/frontend/dist/.avatar-backup-index.html
