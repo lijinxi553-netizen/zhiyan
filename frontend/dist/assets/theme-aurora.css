@@ -1,0 +1,114 @@
+/* ============================================================
+   知言主应用 · 动态背景与按钮动效（theme-aurora.css）
+   叠加在 theme-cosmic.css 之后，只做增强、不改布局：
+     · 背景图自适应（cover/center），并加入鼠标视差
+     · 星尘画布（#za-fx，由 theme-aurora.js 注入）
+     · 按钮统一微动效：抬升 / 按压回弹 / 描边发光 / 点击波纹
+     · 卡片悬停浮起
+   可通过右下角 🎨 面板替换背景图、调节景深与粒子开关。
+   ============================================================ */
+
+:root{
+  --za-1: 154,139,255;
+  --za-2: 240,171,252;
+  --za-bg: url("desktop-bg.jpg");
+  --za-dim: .58;
+  --za-mx: 0px;
+  --za-my: 0px;
+}
+
+/* ---------- 壁纸层：任意尺寸背景图都铺满不变形 ---------- */
+body::before{
+  background-image:var(--za-bg) !important;
+  background-size:cover !important;
+  background-position:center !important;
+  background-repeat:no-repeat !important;
+  transition:filter .6s ease;
+}
+body::after{
+  background:
+    radial-gradient(58% 52% at 16% 10%, rgba(var(--za-1),.30), transparent 62%),
+    radial-gradient(52% 48% at 84% 20%, rgba(var(--za-2),.16), transparent 64%),
+    radial-gradient(72% 64% at 52% 112%, rgba(96,140,255,.24), transparent 62%),
+    radial-gradient(120% 100% at 50% 50%, transparent 42%, rgba(5,4,16,var(--za-dim)) 100%),
+    linear-gradient(180deg, rgba(6,5,18,.30), rgba(6,5,18,.52)) !important;
+}
+
+/* ---------- 星尘画布 ---------- */
+#za-fx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#za-fx canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
+
+/* ---------- 按钮：统一微动效 ---------- */
+button{
+  position:relative;
+  overflow:hidden;
+  transition:transform .26s cubic-bezier(.22,1,.36,1),
+             box-shadow .3s ease, background .3s ease, color .24s ease, border-color .3s ease !important;
+  -webkit-tap-highlight-color:transparent;
+}
+button:not([disabled]):hover{
+  transform:translateY(-1.5px);
+  box-shadow:0 8px 22px rgba(var(--za-1),.28), 0 0 0 1px rgba(var(--za-1),.24);
+}
+button:not([disabled]):active{transform:translateY(0) scale(.965);transition-duration:.08s}
+button:disabled{opacity:.55;transform:none !important;box-shadow:none !important}
+button:focus-visible{outline:2px solid rgba(var(--za-1),.85);outline-offset:2px}
+
+/* 点击波纹（theme-aurora.js 注入 span.za-ripple） */
+.za-ripple{
+  position:absolute;border-radius:50%;transform:scale(0);pointer-events:none;z-index:2;
+  background:radial-gradient(circle, rgba(255,255,255,.6), rgba(255,255,255,0) 70%);
+  animation:zaRipple .6s ease-out forwards;
+}
+@keyframes zaRipple{to{transform:scale(2.6);opacity:0}}
+
+/* ---------- 卡片悬停浮起 ---------- */
+.el-card, .card, .kpi-card, .panel-card{
+  transition:transform .42s cubic-bezier(.22,1,.36,1), box-shadow .42s ease, border-color .42s ease;
+}
+.el-card:hover, .card:hover, .kpi-card:hover, .panel-card:hover{
+  transform:translateY(-2px);
+  box-shadow:0 16px 38px rgba(0,0,0,.34);
+  border-color:rgba(var(--za-1),.30);
+}
+
+/* ---------- 链接 / 导航微交互 ---------- */
+a{transition:color .24s ease, opacity .24s ease}
+
+/* ---------- 外观面板 ---------- */
+#za-toggle{
+  position:fixed;right:24px;bottom:88px;z-index:9998;width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;font-size:18px;cursor:pointer;color:#fff;
+  background:linear-gradient(135deg,rgba(124,108,240,.95),rgba(178,141,255,.95));
+  border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(10px);
+  box-shadow:0 10px 24px rgba(122,92,255,.42);
+}
+#za-panel{
+  position:fixed;right:24px;bottom:142px;z-index:9999;width:250px;padding:14px;border-radius:18px;
+  background:linear-gradient(160deg,rgba(22,19,44,.94),rgba(12,10,28,.96));
+  border:1px solid rgba(255,255,255,.16);box-shadow:0 22px 60px rgba(0,0,0,.55);
+  backdrop-filter:blur(20px) saturate(1.2);color:#e9e9ff;font-size:12.5px;
+  opacity:0;transform:translateY(10px) scale(.98);pointer-events:none;
+  transition:opacity .26s ease, transform .32s cubic-bezier(.22,1,.36,1);
+}
+#za-panel.open{opacity:1;transform:none;pointer-events:auto}
+#za-panel h3{margin:0 0 10px;font-size:13px;font-weight:650}
+.za-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0}
+.za-row input[type=range]{width:116px}
+.za-actions{display:flex;gap:8px;margin-top:10px}
+.za-actions button{flex:1;padding:7px 10px;font-size:12px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#e9e9ff;cursor:pointer}
+.za-file{display:none}
+
+@media (max-width:720px){
+  #za-toggle{right:14px;bottom:78px;width:40px;height:40px;font-size:16px}
+  #za-panel{right:12px;left:12px;width:auto;bottom:126px}
+  button:not([disabled]):hover{transform:none}
+}
+
+@media (prefers-reduced-motion: reduce){
+  body::before, body::after{animation:none !important}
+  #za-fx canvas{display:none}
+  button:not([disabled]):hover, .el-card:hover, .card:hover{transform:none !important}
+  .za-ripple{display:none}
+}

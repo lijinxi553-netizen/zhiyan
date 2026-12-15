@@ -1,0 +1,245 @@
+/* ============================================================
+   知言 · 微信自动化 动态主题（theme.css）
+   叠加在页面内联样式之后：负责「动态背景 + 背景图适配 + 按钮动效」
+   ------------------------------------------------------------
+   结构：
+     body::before  → 背景图层（Ken Burns 缓慢推拉 + 鼠标视差）
+     body::after   → 极光渐变层（色相漂移）
+     #zy-fx        → 光斑球体 + 粒子画布（由 theme.js 注入）
+   变量：
+     --bg-image    背景图（可换成用户上传的图片）
+     --aurora-1..3 极光主色，切换预设时改这三支即可
+   ============================================================ */
+
+:root{
+  --bg-image: url("/app/assets/desktop-bg.jpg");
+  --bg-dim: .66;
+  --aurora-1: 154,139,255;
+  --aurora-2: 240,171,252;
+  --aurora-3: 96,140,255;
+  --glow: 0 0 0 rgba(0,0,0,0);
+  --mx: 0px;
+  --my: 0px;
+}
+
+/* ---------- 背景图：任意尺寸都能自适应填充 ---------- */
+body::before{
+  content:"";position:fixed;inset:-8%;z-index:-4;
+  background-image:var(--bg-image);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  background-color:#090817;
+  transform:translate3d(0,0,0) scale(1.04);
+  animation:bgKenBurns 36s ease-in-out infinite alternate;
+  will-change:transform;
+}
+@keyframes bgKenBurns{
+  0%  {transform:translate3d(0,0,0) scale(1.04)}
+  50% {transform:translate3d(calc(var(--mx) * .6),calc(var(--my) * .6),0) scale(1.09)}
+  100%{transform:translate3d(calc(var(--mx)),calc(var(--my)),0) scale(1.13)}
+}
+
+/* ---------- 极光层 ---------- */
+body::after{
+  content:"";position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background:
+    radial-gradient(58% 52% at 16% 10%, rgba(var(--aurora-1),.34), transparent 62%),
+    radial-gradient(52% 48% at 84% 18%, rgba(var(--aurora-2),.20), transparent 64%),
+    radial-gradient(72% 64% at 52% 112%, rgba(var(--aurora-3),.28), transparent 62%),
+    radial-gradient(130% 105% at 50% 50%, transparent 40%, rgba(5,4,16,var(--bg-dim)) 100%),
+    linear-gradient(180deg, rgba(6,5,18,.28), rgba(6,5,18,.55));
+  animation:auroraShift 20s ease-in-out infinite alternate;
+  will-change:filter,opacity;
+}
+@keyframes auroraShift{
+  0%  {filter:hue-rotate(-8deg) saturate(1.02);opacity:.80}
+  50% {filter:hue-rotate(12deg) saturate(1.16);opacity:1}
+  100%{filter:hue-rotate(-12deg) saturate(1.06);opacity:.86}
+}
+
+/* ---------- 光斑 + 粒子容器 ---------- */
+#zy-fx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#zy-fx .orb{
+  position:absolute;border-radius:50%;filter:blur(46px);opacity:.42;mix-blend-mode:screen;
+  animation:orbFloat 22s ease-in-out infinite alternate;
+}
+#zy-fx .orb.a{width:34vmax;height:34vmax;left:-8vmax;top:-9vmax;
+  background:radial-gradient(circle at 30% 30%, rgba(var(--aurora-1),.85), transparent 70%);animation-duration:26s}
+#zy-fx .orb.b{width:26vmax;height:26vmax;right:-6vmax;top:6vmax;
+  background:radial-gradient(circle at 60% 40%, rgba(var(--aurora-2),.75), transparent 70%);animation-duration:31s;animation-delay:-6s}
+#zy-fx .orb.c{width:30vmax;height:30vmax;left:38%;bottom:-14vmax;
+  background:radial-gradient(circle at 50% 50%, rgba(var(--aurora-3),.8), transparent 70%);animation-duration:36s;animation-delay:-12s}
+@keyframes orbFloat{
+  0%  {transform:translate3d(0,0,0) scale(1)}
+  50% {transform:translate3d(3vw,-2vh,0) scale(1.08)}
+  100%{transform:translate3d(-2vw,3vh,0) scale(.96)}
+}
+#zy-fx canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+
+/* ---------- 卡片：深色玻璃，保证亮色壁纸下也清晰可读 ---------- */
+.card{
+  position:relative;overflow:hidden;
+  background:linear-gradient(160deg, rgba(16,13,38,.74), rgba(9,8,24,.60)) !important;
+  border:1px solid rgba(255,255,255,.14) !important;
+  box-shadow:0 14px 40px rgba(3,2,14,.42), inset 0 1px 0 rgba(255,255,255,.08) !important;
+  backdrop-filter:blur(18px) saturate(1.2);
+  transition:transform .45s var(--ease-spring), box-shadow .45s ease, border-color .35s ease;
+}
+.card h2, .card .kv b, .card .kv span, .card label, .card .hint, .card .item, .card .empty{
+  text-shadow:0 1px 3px rgba(0,0,0,.45);
+}
+.warnbox{
+  background:linear-gradient(160deg, rgba(38,24,64,.80), rgba(18,12,36,.72)) !important;
+  border:1px solid rgba(var(--aurora-1),.34) !important;
+  box-shadow:0 12px 32px rgba(3,2,14,.42);
+  text-shadow:0 1px 3px rgba(0,0,0,.45);
+}
+.card::before{
+  content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(420px 220px at var(--gx,50%) var(--gy,0%), rgba(var(--aurora-1),.20), transparent 65%);
+  opacity:0;transition:opacity .4s ease;
+}
+.card:hover{transform:translateY(-3px);border-color:rgba(var(--aurora-1),.42) !important;
+  box-shadow:0 22px 56px rgba(3,2,14,.46), 0 0 0 1px rgba(var(--aurora-1),.22) !important}
+.card:hover::before{opacity:1}
+.card h2{letter-spacing:.2px}
+
+/* ---------- 按钮动效（核心） ---------- */
+.btn, .tab, button{
+  position:relative;overflow:hidden;isolation:isolate;
+  transition:transform .32s var(--ease-spring), box-shadow .34s ease,
+             background .34s ease, color .24s ease, border-color .34s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+/* 掠光：hover 时一道高光横扫 */
+.btn::after, button::after{
+  content:"";position:absolute;top:-60%;bottom:-60%;left:-70%;width:52%;
+  background:linear-gradient(100deg, transparent, rgba(255,255,255,.34), transparent);
+  transform:translateX(-140%) rotate(12deg);opacity:0;pointer-events:none;
+  transition:opacity .2s ease;
+}
+.btn:hover::after, button:hover::after{opacity:1;animation:sweep .78s ease-out}
+@keyframes sweep{from{transform:translateX(-140%) rotate(12deg)}to{transform:translateX(320%) rotate(12deg)}}
+
+.btn:hover, button:hover{
+  transform:translateY(-2px);
+  box-shadow:0 10px 26px rgba(var(--aurora-1),.30), 0 0 0 1px rgba(var(--aurora-1),.26);
+}
+.btn:active, button:active{transform:translateY(0) scale(.965);transition-duration:.08s}
+
+/* 主按钮：流动渐变 */
+.btn.primary{
+  background:linear-gradient(120deg,#7c6cf0,#b28dff,#7aa8ff,#7c6cf0) !important;
+  background-size:280% 100% !important;
+  border-color:transparent !important;color:#fff !important;font-weight:650;
+  box-shadow:0 10px 26px rgba(122,92,255,.34), inset 0 1px 0 rgba(255,255,255,.22) !important;
+  animation:gradientFlow 9s linear infinite;
+}
+@keyframes gradientFlow{0%{background-position:0% 50%}100%{background-position:280% 50%}}
+.btn.primary:hover{box-shadow:0 16px 38px rgba(140,110,255,.48), inset 0 1px 0 rgba(255,255,255,.3) !important}
+
+/* 危险按钮：呼吸红 */
+.btn.danger:hover{box-shadow:0 10px 26px rgba(251,113,133,.36) !important;border-color:rgba(251,113,133,.55) !important}
+
+/* 键盘可达性 */
+.btn:focus-visible, button:focus-visible, .tab:focus-visible{
+  outline:2px solid rgba(var(--aurora-1),.85);outline-offset:3px
+}
+
+/* 点击波纹（theme.js 注入 span.zk-ripple） */
+.zk-ripple{
+  position:absolute;border-radius:50%;transform:scale(0);pointer-events:none;z-index:2;
+  background:radial-gradient(circle, rgba(255,255,255,.65), rgba(255,255,255,0) 70%);
+  animation:ripple .62s ease-out forwards;
+}
+@keyframes ripple{to{transform:scale(2.6);opacity:0}}
+
+/* ---------- Tab 选中态发光 ---------- */
+.tab{overflow:hidden}
+.tab.active{
+  box-shadow:inset 0 0 0 1px rgba(var(--aurora-1),.34), 0 6px 20px rgba(var(--aurora-1),.26) !important;
+  background:linear-gradient(90deg, rgba(var(--aurora-1),.42), rgba(var(--aurora-1),.16)) !important;
+}
+.tab.active::before{
+  content:"";position:absolute;left:10%;right:10%;bottom:0;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,transparent,rgba(var(--aurora-2),.95),transparent);
+  animation:tabPulse 2.4s ease-in-out infinite;
+}
+@keyframes tabPulse{0%,100%{opacity:.45;transform:scaleX(.8)}50%{opacity:1;transform:scaleX(1)}}
+
+/* ---------- 输入控件 ---------- */
+input, textarea, select{
+  background:rgba(255,255,255,.055) !important;
+  transition:border-color .28s ease, box-shadow .34s ease, background .28s ease;
+}
+input:hover, textarea:hover, select:hover{background:rgba(255,255,255,.085) !important}
+input:focus, textarea:focus, select:focus{
+  border-color:rgba(var(--aurora-1),.78) !important;
+  box-shadow:0 0 0 3px rgba(var(--aurora-1),.18), 0 6px 18px rgba(var(--aurora-1),.16) !important;
+  animation:focusPulse 2.6s ease-in-out infinite;
+}
+@keyframes focusPulse{0%,100%{box-shadow:0 0 0 3px rgba(var(--aurora-1),.16)}50%{box-shadow:0 0 0 5px rgba(var(--aurora-1),.24)}}
+
+/* ---------- 状态 chip ---------- */
+.chip{backdrop-filter:blur(8px);transition:transform .3s var(--ease-spring), background .3s, color .3s}
+.chip:hover{transform:translateY(-1px)}
+.chip.ok{box-shadow:0 0 0 1px rgba(99,230,200,.22), 0 4px 16px rgba(99,230,200,.16)}
+
+/* ---------- 顶栏 ---------- */
+.topbar{position:sticky;top:0;z-index:20}
+.topbar a{position:relative;overflow:hidden}
+.topbar a::after{
+  content:"";position:absolute;left:12px;right:12px;bottom:5px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(var(--aurora-1),.9),transparent);
+  transform:scaleX(0);transform-origin:left;transition:transform .34s ease;
+}
+.topbar a:hover::after{transform:scaleX(1)}
+
+/* ---------- 外观面板（theme.js 注入） ---------- */
+#zy-theme-toggle{
+  position:fixed;right:22px;bottom:22px;z-index:9998;width:46px;height:46px;border-radius:50%;
+  display:grid;place-items:center;font-size:19px;cursor:pointer;color:#fff;
+  background:linear-gradient(135deg,rgba(124,108,240,.95),rgba(178,141,255,.95));
+  border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(10px);
+  box-shadow:0 10px 26px rgba(122,92,255,.42);
+}
+#zy-theme-toggle:hover{transform:translateY(-2px) rotate(8deg)}
+#zy-theme-panel{
+  position:fixed;right:22px;bottom:80px;z-index:9999;width:264px;padding:14px;border-radius:18px;
+  background:linear-gradient(160deg,rgba(22,19,44,.92),rgba(12,10,28,.94));
+  border:1px solid rgba(255,255,255,.16);box-shadow:0 22px 60px rgba(0,0,0,.55);
+  backdrop-filter:blur(20px) saturate(1.2);color:#e9e9ff;font-size:12.5px;
+  opacity:0;transform:translateY(10px) scale(.98);pointer-events:none;
+  transition:opacity .28s ease, transform .34s var(--ease-spring);
+}
+#zy-theme-panel.open{opacity:1;transform:none;pointer-events:auto}
+#zy-theme-panel h3{margin:0 0 10px;font-size:13px;font-weight:650;letter-spacing:.3px}
+.zy-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.zy-swatch{height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.2);cursor:pointer;
+  transition:transform .28s var(--ease-spring), box-shadow .3s}
+.zy-swatch:hover{transform:translateY(-2px)}
+.zy-swatch.on{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.zy-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.zy-row input[type=range]{width:118px;padding:0}
+.zy-actions{display:flex;gap:8px;margin-top:10px}
+.zy-actions .btn{flex:1;padding:7px 10px;font-size:12px}
+.zy-file{display:none}
+
+/* ---------- 小屏适配 ---------- */
+@media (max-width:720px){
+  .wrap{padding:18px 14px 72px}
+  .topbar{padding:0 14px}
+  #zy-theme-panel{right:12px;left:12px;width:auto;bottom:74px}
+  #zy-theme-toggle{right:14px;bottom:14px}
+  .btn:hover, button:hover{transform:none}
+}
+
+/* ---------- 尊重系统「减少动态效果」 ---------- */
+@media (prefers-reduced-motion: reduce){
+  body::before, body::after, #zy-fx .orb,
+  .btn.primary, .tab.active::before, input:focus{animation:none !important}
+  .btn:hover, button:hover, .card:hover{transform:none !important}
+  .btn::after, button::after{display:none}
+  #zy-fx canvas{display:none}
+}

@@ -88,10 +88,15 @@ app.include_router(qq_target.router, prefix="/api", tags=["当前QQ群"])
 app.include_router(risk.router, prefix="/api", tags=["违规排查"])
 app.include_router(reports.router, prefix="/api", tags=["报告"])
 app.include_router(admin.router, prefix="/api", tags=["管理功能"])
+_WECHAT_UI = PROJECT_DIR / "frontend" / "wechat"
 if sys.platform == "win32" and os.environ.get("ZHIYAN_WEB_ONLY") != "1":
-    from .routers import wechat
+    from .routers import wechat, wechat_auto
 
     app.include_router(wechat.router, prefix="/api", tags=["微信联动"])
+    app.include_router(wechat_auto.router, prefix="/api", tags=["微信自动化"])
+# 微信自动化页面（纯静态，不依赖前端构建产物）
+if _WECHAT_UI.is_dir():
+    app.mount("/wechat", StaticFiles(directory=str(_WECHAT_UI), html=True), name="wechat")
 # 生产模式：若前端已构建，则直接由后端托管（单端口运行）
 _DIST = PROJECT_DIR / "frontend" / "dist"
 if (_DIST / "assets").exists():

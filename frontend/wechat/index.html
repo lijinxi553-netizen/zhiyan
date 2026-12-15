@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>微信自动化 · 知言</title>
+<style>
+:root{
+  --bg:#090817;--card:rgba(255,255,255,.065);--border:rgba(255,255,255,.13);--border-strong:rgba(198,186,255,.34);
+  --text:#eef1ff;--text-2:#c7c9ec;--text-3:#9da2ca;--primary:#9a8bff;--primary-dark:#c3b8ff;
+  --primary-weak:rgba(154,139,255,.20);--green:#63e6c8;--green-weak:rgba(99,230,200,.14);
+  --amber:#f6c177;--amber-weak:rgba(246,193,119,.14);--red:#fb7185;--red-weak:rgba(251,113,133,.15);
+  --radius:20px;--radius-sm:11px;
+  --shadow-sm:0 2px 12px rgba(0,0,0,.20);--shadow:0 12px 36px rgba(0,0,0,.30);
+  --ease-spring:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:#090817;color:var(--text);min-height:100vh;overflow-x:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.6;
+}
+body::before{
+  content:"";position:fixed;inset:-7%;z-index:-3;
+  background:url("/app/assets/desktop-bg.jpg") center/cover no-repeat;
+  transform:scale(1.03);animation:drift 28s ease-in-out infinite alternate;
+  filter:saturate(1.08) brightness(.94) contrast(1.02);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(58% 52% at 16% 10%,rgba(154,139,255,.30),transparent 62%),
+             radial-gradient(52% 48% at 84% 20%,rgba(240,171,252,.16),transparent 64%),
+             radial-gradient(72% 64% at 52% 112%,rgba(96,140,255,.24),transparent 62%),
+             radial-gradient(120% 100% at 50% 50%,transparent 42%,rgba(5,4,16,.62) 100%),
+             linear-gradient(180deg,rgba(6,5,18,.30),rgba(6,5,18,.52));
+  animation:aurora 18s ease-in-out infinite alternate;
+}
+@keyframes drift{from{transform:scale(1.03) translate3d(0,0,0)}to{transform:scale(1.12) translate3d(-1.6%,-1.2%,0)}}
+@keyframes aurora{0%{opacity:.78;filter:hue-rotate(-6deg)}50%{opacity:1;filter:hue-rotate(10deg) saturate(1.12)}100%{opacity:.85;filter:hue-rotate(-10deg)}}
+.topbar{height:64px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  background:rgba(12,10,30,.42);backdrop-filter:blur(20px) saturate(1.2);border-bottom:1px solid rgba(255,255,255,.09)}
+.topbar h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+.topbar .sub{font-size:11px;color:var(--text-3);margin-top:2px}
+.topbar a{color:var(--text-2);text-decoration:none;font-size:12px;padding:7px 12px;border-radius:9px;transition:.2s}
+.topbar a:hover{background:rgba(154,139,255,.20);color:#fff}
+.wrap{padding:26px 30px 60px;max-width:1180px;margin:0 auto;animation:fadeUp .5s var(--ease-spring)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.035));
+  border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);
+  padding:18px 20px;margin-bottom:16px;backdrop-filter:blur(16px) saturate(1.15)}
+.card h2{font-size:15px;margin:0 0 12px;font-weight:650;display:flex;align-items:center;gap:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.tab{padding:9px 16px;border-radius:11px;border:1px solid var(--border);background:rgba(255,255,255,.05);
+  color:var(--text-2);cursor:pointer;font:inherit;font-size:13px;transition:.2s}
+.tab:hover{background:rgba(154,139,255,.16);color:#fff}
+.tab.active{background:linear-gradient(90deg,rgba(154,139,255,.36),rgba(154,139,255,.14));color:#f2eeff;font-weight:650;
+  border-color:rgba(198,186,255,.4);box-shadow:inset 0 0 0 1px rgba(198,186,255,.25)}
+label{font-size:12px;color:var(--text-3);display:block;margin-bottom:5px}
+input,textarea,select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);
+  background:rgba(255,255,255,.06);color:var(--text);font:inherit;font-size:13px;outline:none;transition:.2s}
+input:focus,textarea:focus,select:focus{border-color:rgba(198,186,255,.7);box-shadow:0 0 0 3px rgba(154,139,255,.14)}
+textarea{min-height:74px;resize:vertical}
+.field{margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.btn{padding:9px 16px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);
+  color:var(--text-2);cursor:pointer;font:inherit;font-size:13px;transition:.2s}
+.btn:hover{background:rgba(154,139,255,.20);color:#fff;transform:translateY(-1px)}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:linear-gradient(135deg,#7c6cf0,#b28dff);border-color:transparent;color:#fff;font-weight:650;
+  box-shadow:0 8px 22px rgba(122,92,255,.30)}
+.btn.primary:hover{background:linear-gradient(135deg,#8f80ff,#c6a4ff)}
+.btn.danger{background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.3);color:#ff9aa9}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;
+  background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text-2)}
+.chip.ok{background:var(--green-weak);border-color:rgba(99,230,200,.3);color:#8ff0dc}
+.chip.warn{background:var(--amber-weak);border-color:rgba(246,193,119,.3);color:#ffd89b}
+.chip.err{background:var(--red-weak);border-color:rgba(251,113,133,.3);color:#ff9aa9}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px}
+.kv:last-child{border-bottom:none}.kv span{color:var(--text-3)}.kv b{font-weight:600;text-align:right;word-break:break-all}
+.list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.list .item{display:flex;justify-content:space-between;gap:10px;padding:8px 11px;border-radius:9px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);font-size:12.5px}
+.list .item small{color:var(--text-3)}
+.log{max-height:220px;overflow:auto;font-size:12px;color:var(--text-2);display:flex;flex-direction:column;gap:4px}
+.log div{padding:4px 8px;border-radius:7px;background:rgba(255,255,255,.04)}
+.hint{font-size:11.5px;color:var(--text-3);line-height:1.7;margin-top:10px}
+.warnbox{font-size:12px;color:#ffd89b;background:var(--amber-weak);border:1px solid rgba(246,193,119,.26);
+  border-radius:10px;padding:10px 12px;margin-bottom:14px;line-height:1.7}
+.tag{display:inline-block;padding:2px 8px;border-radius:7px;background:rgba(154,139,255,.16);
+  border:1px solid rgba(198,186,255,.28);font-size:11px;color:#ddd6ff;margin-left:6px}
+.empty{color:var(--text-3);font-size:12.5px;padding:18px 0;text-align:center}
+@media(max-width:700px){.wrap{padding:18px}.topbar{padding:0 16px}}
+</style>
+<link rel="stylesheet" href="theme.css" />
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>微信自动化</h1>
+    <div class="sub">群发 · 定时 · 关键词/LLM 自动回复 · 联系人导出</div>
+  </div>
+  <a href="/app/">← 返回知言</a>
+</header>
+
+<div class="wrap">
+  <div class="warnbox">
+    需要本机已登录<b>微信桌面版</b>，并且窗口保持可见、不要最小化（自动化要真的点它）。
+    默认引擎是<b>「自动适配（全版本）」</b>，它有两套后端：控件树能读时走结构定位；
+    微信 4.x 的 Qt 自绘界面读不到控件时，自动切到<b>窗口截图 + 键鼠注入</b>——
+    找未读红点、打开会话、发送消息/文件都正常，读不到消息正文（这是微信本身的限制）。
+    用之前建议先点一次<b>「引擎自检」</b>看看能力标签。
+  </div>
+
+  <div class="warnbox" id="probe-warn" style="display:none"></div>
+
+  <div class="card">
+    <h2>运行状态</h2>
+    <div class="row" id="adapt-row" style="margin-bottom:10px"></div>
+    <div id="adapt-notes" style="display:none;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(154,139,255,.10);border:1px solid rgba(198,186,255,.20);color:#c7c9ec;font-size:12.5px;line-height:1.7"></div>
+    <div class="row" style="margin-bottom:10px">
+      <span class="chip" id="c-run">微信进程：检测中</span>
+      <span class="chip" id="c-probe">控件：检测中</span>
+      <span class="chip" id="c-engine">引擎：未加载</span>
+      <span class="chip" id="c-auto">自动回复：停止</span>
+      <span class="chip" id="c-sched">定时：停止</span>
+    </div>
+    <div class="kv"><span>微信版本</span><b id="s-version">-</b></div>
+    <div class="kv"><span>微信路径</span><b id="s-path">-</b></div>
+    <div class="kv"><span>状态</span><b id="s-status">-</b></div>
+    <div class="kv"><span>最近错误</span><b id="s-error">-</b></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" onclick="reload()">刷新状态</button>
+      <button class="btn" onclick="selfCheck()">引擎自检</button>
+      <button class="btn primary" onclick="exportContacts()">导出好友</button>
+      <button class="btn primary" onclick="exportGroups()">导出群聊</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="field" style="margin:0;min-width:260px"><label>微信适配引擎（默认「自动适配（全版本）」，无需跟随版本升级）</label>
+        <select id="version" onchange="saveVersion()"></select></div>
+      <span class="chip" id="v-result">-</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="send">群发</button>
+    <button class="tab" data-tab="clock">定时发送</button>
+    <button class="tab" data-tab="auto">自动回复</button>
+    <button class="tab" data-tab="list">联系人/群聊</button>
+  </div>
+
+  <!-- 群发 -->
+  <div class="card tabpane" id="tab-send">
+    <h2>群发消息</h2>
+    <div class="field">
+      <label>发送对象（每行一个，或英文逗号分隔；需与微信里显示的名字一致）</label>
+      <textarea id="send-users" placeholder="文件传输助手&#10;张三"></textarea>
+    </div>
+    <div class="field">
+      <label>发送内容（每行一条，支持 \n 换行；内容前加 <span class="tag">1,2</span> 可只发给第 1、2 个用户）</label>
+      <textarea id="send-contents" placeholder="all:你好，这是第一条&#10;1,2:这是只给前两位的内容"></textarea>
+    </div>
+    <div class="row">
+      <button class="btn primary" onclick="sendBatch()">开始群发</button>
+      <span class="chip" id="send-result">-</span>
+    </div>
+    <div class="hint">发送时会逐个搜索联系人并发送，带随机间隔，避免被检测。请保持微信在前台、不要操作鼠标。</div>
+  </div>
+
+  <!-- 定时 -->
+  <div class="card tabpane" id="tab-clock" style="display:none">
+    <h2>定时发送</h2>
+    <div class="grid2">
+      <div class="field"><label>发送时间（YYYY-MM-DD HH:MM）</label><input id="clock-time" placeholder="2026-12-12 09:00" /></div>
+      <div class="field"><label>对象（每行一个）</label><textarea id="clock-users"></textarea></div>
+    </div>
+    <div class="field"><label>内容（每行一条）</label><textarea id="clock-contents"></textarea></div>
+    <div class="row">
+      <button class="btn" onclick="addClock()">添加定时任务</button>
+      <button class="btn primary" id="btn-sched" onclick="toggleSched()">启动定时</button>
+    </div>
+    <div class="list" id="clock-list" style="margin-top:12px"></div>
+  </div>
+
+  <!-- 自动回复 -->
+  <div class="card tabpane" id="tab-auto" style="display:none">
+    <h2>自动回复</h2>
+    <div class="grid2">
+      <div class="field"><label>联系人/群聊名称</label><input id="rule-contact" placeholder="文件传输助手" /></div>
+      <div class="field"><label>回复内容（填 llm 走大模型）</label><input id="rule-reply" placeholder="llm 或 固定回复" /></div>
+    </div>
+    <div class="field"><label>自定义 Prompt（仅 llm 模式）</label><input id="rule-prompt" placeholder="留空使用默认" /></div>
+    <div class="row">
+      <button class="btn" onclick="addRule()">添加规则</button>
+      <button class="btn primary" id="btn-auto" onclick="toggleAuto()">启动自动回复</button>
+    </div>
+    <div class="list" id="rule-list" style="margin-top:12px"></div>
+
+    <h2 style="margin-top:20px">LLM 配置</h2>
+    <div class="grid2">
+      <div class="field"><label>API Base URL</label><input id="llm-base" placeholder="https://api.deepseek.com/v1" /></div>
+      <div class="field"><label>模型</label><input id="llm-model" placeholder="deepseek-chat" /></div>
+    </div>
+    <div class="field"><label>API Key</label><input id="llm-key" type="password" placeholder="留空则用知言已配置的模型" /></div>
+    <div class="field"><label>系统提示词</label><textarea id="llm-system" placeholder="你是一个友善的微信助手，收到消息后给出简短、友好的自动回复。"></textarea></div>
+    <div class="row">
+      <button class="btn" onclick="saveLlm()">保存 LLM 配置</button>
+      <button class="btn" onclick="testLlm()">测试连接</button>
+      <span class="chip" id="llm-result">-</span>
+    </div>
+    <div class="hint">Base URL 要带 <code>/v1</code>（例如 <code>https://ai.cyai.asia/v1</code>），模型名必须和该接口 <code>/v1/models</code> 列出来的一致。
+      规则里「回复内容」填 <code>llm</code> 就会用大模型生成回复；Key 留空保存不会清掉已存密钥。</div>
+    <div class="hint">轮询周期：<input id="poll-interval" type="number" step="0.5" min="1" value="3" style="width:70px" /> 秒；
+      同一联系人冷却：<input id="cooldown" type="number" step="5" min="0" value="60" style="width:70px" /> 秒。
+      <button class="btn" onclick="saveTiming()" style="margin-left:8px">保存</button></div>
+  </div>
+
+  <!-- 联系人 -->
+  <div class="card tabpane" id="tab-list" style="display:none">
+    <h2>联系人 / 群聊</h2>
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn" onclick="loadContacts()">读取好友列表</button>
+      <button class="btn" onclick="loadGroups()">读取群聊列表</button>
+    </div>
+    <div class="list" id="contact-list"><div class="empty">点击上方按钮读取</div></div>
+  </div>
+
+  <div class="card">
+    <h2>运行日志</h2>
+    <div class="log" id="log"><div>暂无日志</div></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+async function api(path, opts) {
+  const r = await fetch('/api' + path, opts ? {
+    method: opts.method || 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  } : undefined);
+  const txt = await r.text();
+  let data; try { data = JSON.parse(txt); } catch { data = { detail: txt }; }
+  if (!r.ok) throw new Error(data.detail || data.message || ('HTTP ' + r.status));
+  return data;
+}
+function toast(el, msg, cls) { $(el).textContent = msg; $(el).className = 'chip ' + (cls || ''); }
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.tabpane').forEach(x => x.style.display = 'none');
+  t.classList.add('active');
+  $('tab-' + t.dataset.tab).style.display = '';
+});
+
+function renderAdapt(ad) {
+  const items = [
+    ['窗口', ad.window], ['搜索框', ad.search_box], ['输入框', ad.chat_input],
+    ['会话列表', ad.chat_list], ['发送按钮', ad.send_button]
+  ];
+  const caps = [
+    ['发消息', ad.can_send], ['发文件', ad.can_send_file], ['打开会话', ad.can_open_chat],
+    ['读消息正文', ad.can_read_text], ['枚举通讯录', ad.can_list_contacts]
+  ];
+  let html = items.map(([k, v]) => `<span class="chip ${v ? 'ok' : 'warn'}">${k}${v ? ' ✓' : ' ×'}</span>`).join('');
+  html += caps.map(([k, v]) => `<span class="chip ${v === true ? 'ok' : (v === false ? 'warn' : '')}">${k}${v === true ? ' ✓' : (v === false ? ' ×' : ' ?')}</span>`).join('');
+  html += `<span class="chip">后端 ${ad.backend || '-'}</span>`;
+  html += `<span class="chip">客户端 ${ad.widget_version || '未知'}</span>`;
+  html += `<span class="chip">未读 ${ad.unread === undefined ? '-' : ad.unread}</span>`;
+  html += `<span class="chip">策略 ${ad.strategy || '-'}</span>`;
+  if (ad.error) html += `<span class="chip err">${ad.error}</span>`;
+  $('adapt-row').innerHTML = html;
+  if (Array.isArray(ad.notes) && ad.notes.length) {
+    const box = $('adapt-notes');
+    if (box) {
+      box.style.display = 'block';
+      box.innerHTML = ad.notes.map(t => `<div>· ${t}</div>`).join('');
+    }
+  }
+}
+
+async function selfCheck() {
+  const el = $('adapt-row');
+  el.innerHTML = '<span class="chip">自检中…</span>';
+  try {
+    const r = await api('/wechat-auto/diagnose', { method: 'POST', body: {} });
+    if (!r.ok) { el.innerHTML = `<span class="chip err">${r.message || '自检失败'}</span>`; return; }
+    renderAdapt(r.adapt || {});
+  } catch (e) {
+    el.innerHTML = `<span class="chip err">${e.message}</span>`;
+  }
+}
+
+async function reload() {  try {
+    // 首屏用后端内联的状态，避免闪一下「检测中」
+    const s = (window.__WECHAT_STATUS__ && !window.__bootUsed)
+      ? (window.__bootUsed = true, window.__WECHAT_STATUS__)
+      : await api('/wechat-auto/status');
+    $('s-version').textContent = s.version || '-';
+    $('s-path').textContent = s.weixin_path || '未找到';
+    $('s-status').textContent = s.status || '-';
+    $('s-error').textContent = s.last_error || '无';
+    $('c-run').textContent = '微信进程：' + (s.wechat_running ? '运行中' : '未运行');
+    $('c-run').className = 'chip ' + (s.wechat_running ? 'ok' : 'warn');
+    const p = s.probe || {};
+    $('c-probe').textContent = '控件：' + (p.accessible ? '可读' : '不可读');
+    $('c-probe').className = 'chip ' + (p.accessible ? 'ok' : 'err');
+    const ad = s.adapt || {};
+    if (ad.engine) renderAdapt(ad);
+    else $('adapt-row').innerHTML = '<span class="chip">引擎未加载 · 点「引擎自检」立即加载并检测</span>';
+    const pw = $('probe-warn');
+    if (s.wechat_running && !p.accessible) {
+      pw.style.display = '';
+      pw.innerHTML = '<b>当前走「截图 + 键鼠注入」后端</b>：' + (p.message || '') +
+        '<br>能发消息、发文件、打开会话、按未读红点自动回复；读不到消息正文，所以关键词/LLM 规则在这里只用第一条规则的文案回复未读会话。';
+    } else { pw.style.display = 'none'; }
+    $('c-engine').textContent = '引擎：' + (s.engine_ready ? '已就绪' : '未加载');
+    $('c-engine').className = 'chip ' + (s.engine_ready ? 'ok' : 'warn');
+    $('c-auto').textContent = '自动回复：' + (s.auto_reply ? '运行中' : '停止');
+    $('c-auto').className = 'chip ' + (s.auto_reply ? 'ok' : '');
+    $('c-sched').textContent = '定时：' + (s.schedule ? '运行中' : '停止');
+    $('c-sched').className = 'chip ' + (s.schedule ? 'ok' : '');
+    $('btn-auto').textContent = s.auto_reply ? '停止自动回复' : '启动自动回复';
+    $('btn-sched').textContent = s.schedule ? '停止定时' : '启动定时';
+    $('log').innerHTML = (s.log || []).map(x => `<div>[${x.time}] ${x.text}</div>`).join('') || '<div>暂无日志</div>';
+    $('poll-interval').value = s.poll_interval || 3;
+    $('cooldown').value = s.cooldown || 60;
+    if (s.llm) {
+      $('llm-base').value = s.llm.base_url || '';
+      $('llm-model').value = s.llm.model || '';
+      $('llm-system').value = s.llm.system_prompt || '';
+      const keyEl = $('llm-key');
+      keyEl.placeholder = s.llm.has_key ? '已保存（留空则不修改）' : '填 API Key';
+      if (!keyEl.value && s.llm.has_key) keyEl.value = '';
+    }
+    const sel = $('version');
+    const cur = s.version || '';
+    if (sel.options.length !== (s.versions || []).length) {
+      sel.innerHTML = (s.versions || []).map(v => `<option value="${v}">${v}</option>`).join('');
+    }
+    if (cur) sel.value = cur;
+    await loadConfig();
+  } catch (e) { toast('s-error', e.message, 'err'); }
+}
+
+async function loadConfig() {
+  try {
+    const { config } = await api('/wechat-auto/config');
+    renderClocks(config.clocks || []);
+    renderRules(config.rules || []);
+  } catch (e) {}
+}
+function renderClocks(clocks) {
+  $('clock-list').innerHTML = clocks.length ? clocks.map((c, i) =>
+    `<div class="item"><span>${c.time} · ${(c.users || []).length} 人 · ${(c.contents || []).length} 条</span>
+     <small><a href="javascript:void(0)" onclick="delClock(${i})" style="color:#ff9aa9">删除</a></small></div>`).join('')
+    : '<div class="empty">暂无定时任务</div>';
+}
+function renderRules(rules) {
+  $('rule-list').innerHTML = rules.length ? rules.map((r, i) =>
+    `<div class="item"><span>${r.contact} <span class="tag">${String(r.reply).toLowerCase() === 'llm' ? 'LLM' : '固定'}</span></span>
+     <small><a href="javascript:void(0)" onclick="delRule(${i})" style="color:#ff9aa9">删除</a></small></div>`).join('')
+    : '<div class="empty">暂无规则</div>';
+}
+
+function lines(id) { return ($(id).value || '').split(/[\n,，]/).map(s => s.trim()).filter(Boolean); }
+
+async function sendBatch() {
+  const users = lines('send-users');
+  const contents = lines('send-contents').map(line => {
+    const m = line.match(/^([\d,]+)[:：](.*)$/);
+    return m ? { targets: m[1], text: m[2], at: '' } : { targets: '', text: line, at: '' };
+  });
+  if (!users.length || !contents.length) { toast('send-result', '请填写对象和内容', 'err'); return; }
+  toast('send-result', '发送中…');
+  try {
+    const r = await api('/wechat-auto/send-batch', { body: { users, contents } });
+    const ok = (r.results || []).filter(x => x.ok).length;
+    toast('send-result', `完成 ${ok}/${r.total}`, ok === r.total ? 'ok' : 'warn');
+  } catch (e) { toast('send-result', e.message, 'err'); }
+}
+
+async function addClock() {
+  try {
+    const { config } = await api('/wechat-auto/config');
+    const users = lines('clock-users');
+    const contents = lines('clock-contents').map(t => ({ text: t, targets: '', at: '' }));
+    config.clocks = config.clocks || [];
+    config.clocks.push({ time: $('clock-time').value.trim(), users, contents });
+    await api('/wechat-auto/config', { body: { clocks: config.clocks } });
+    renderClocks(config.clocks);
+    if (config.schedule) await api('/wechat-auto/schedule/start', { method: 'POST' });
+  } catch (e) { alert(e.message); }
+}
+async function delClock(i) {
+  const { config } = await api('/wechat-auto/config');
+  config.clocks.splice(i, 1);
+  await api('/wechat-auto/config', { body: { clocks: config.clocks } });
+  renderClocks(config.clocks);
+}
+async function addRule() {
+  try {
+    const { config } = await api('/wechat-auto/config');
+    config.rules = config.rules || [];
+    config.rules.push({ contact: $('rule-contact').value.trim(), reply: $('rule-reply').value.trim(), prompt: $('rule-prompt').value.trim() });
+    await api('/wechat-auto/config', { body: { rules: config.rules } });
+    renderRules(config.rules);
+  } catch (e) { alert(e.message); }
+}
+async function delRule(i) {
+  const { config } = await api('/wechat-auto/config');
+  config.rules.splice(i, 1);
+  await api('/wechat-auto/config', { body: { rules: config.rules } });
+  renderRules(config.rules);
+}
+async function saveVersion() {
+  try {
+    await api('/wechat-auto/config', { body: { version: $('version').value } });
+    toast('v-result', '已保存', 'ok');
+    await reload();
+  } catch (e) { toast('v-result', e.message, 'err'); }
+}
+async function saveLlm() {
+  try {
+    const { config } = await api('/wechat-auto/config');
+    const prev = config.llm || {};
+    const next = {
+      enabled: true,
+      base_url: $('llm-base').value.trim(),
+      model: $('llm-model').value.trim(),
+      system_prompt: $('llm-system').value.trim(),
+    };
+    // 留空不要覆盖已保存的 Key（否则点一次保存就把密钥清掉了）
+    const typed = $('llm-key').value.trim();
+    next.api_key = typed || prev.api_key || '';
+    await api('/wechat-auto/config', { body: { llm: next } });
+    $('llm-key').value = '';
+    $('llm-key').placeholder = next.api_key ? '已保存（留空则不修改）' : '填 API Key';
+    toast('llm-result', typed ? '已保存（含新 Key）' : '已保存（Key 未改动）', 'ok');
+  } catch (e) { toast('llm-result', e.message, 'err'); }
+}
+async function testLlm() {
+  toast('llm-result', '测试中…', '');
+  try {
+    const r = await api('/wechat-auto/llm-test', { method: 'POST', body: {} });
+    if (r.ok) toast('llm-result', '连通 ✓ ' + (r.reply || '').slice(0, 30), 'ok');
+    else toast('llm-result', r.message || '失败', 'err');
+  } catch (e) { toast('llm-result', e.message, 'err'); }
+}
+async function saveTiming() {
+  await api('/wechat-auto/config', { body: { poll_interval: parseFloat($('poll-interval').value) || 3, cooldown: parseFloat($('cooldown').value) || 0 } });
+}
+async function toggleAuto() {
+  const s = await api('/wechat-auto/status');
+  const r = s.auto_reply ? await api('/wechat-auto/auto-reply/stop', { method: 'POST' }) : await api('/wechat-auto/auto-reply/start', { method: 'POST' });
+  toast('s-status', r.message, 'ok'); await reload();
+}
+async function toggleSched() {
+  const s = await api('/wechat-auto/status');
+  const r = s.schedule ? await api('/wechat-auto/schedule/stop', { method: 'POST' }) : await api('/wechat-auto/schedule/start', { method: 'POST' });
+  toast('s-status', r.message, 'ok'); await reload();
+}
+async function exportContacts() {
+  try {
+    const r = await api('/wechat-auto/contacts');
+    if (!r.ok) { alert(r.message); return; }
+    download('wechat-contacts.csv', r.items.map(x => `${x['昵称']},${x['备注'] || ''},${x['标签'] || ''}`).join('\n'));
+  } catch (e) { alert(e.message); }
+}
+async function exportGroups() {
+  try {
+    const r = await api('/wechat-auto/groups');
+    if (!r.ok) { alert(r.message); return; }
+    download('wechat-groups.txt', (r.items || []).join('\n'));
+  } catch (e) { alert(e.message); }
+}
+async function loadContacts() {
+  try {
+    const r = await api('/wechat-auto/contacts');
+    $('contact-list').innerHTML = r.ok && r.items.length
+      ? r.items.map(x => `<div class="item"><span>${x['昵称']}</span><small>${x['备注'] || ''} ${x['标签'] || ''}</small></div>`).join('')
+      : '<div class="empty">未读取到或读取失败</div>';
+  } catch (e) { $('contact-list').innerHTML = '<div class="empty">' + e.message + '</div>'; }
+}
+async function loadGroups() {
+  try {
+    const r = await api('/wechat-auto/groups');
+    $('contact-list').innerHTML = r.ok && r.items.length
+      ? r.items.map(x => `<div class="item"><span>${x}</span></div>`).join('')
+      : '<div class="empty">未读取到或读取失败</div>';
+  } catch (e) { $('contact-list').innerHTML = '<div class="empty">' + e.message + '</div>'; }
+}
+function download(name, text) {
+  const blob = new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+reload();
+setInterval(reload, 8000);
+</script>
+<script src="theme.js" defer></script>
+</body>
+</html>

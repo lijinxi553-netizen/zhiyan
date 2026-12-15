@@ -58,3 +58,13 @@ Thumbs.db
 /frontend/dist/assets/.theme-backup/
 /frontend/dist/assets/.persona-backup/
 /frontend/dist/.avatar-backup-index.html
+
+# 本地调试产生的浏览器临时配置目录（CDP 调试用，体积大，不入库）
+/edge-cdp-*/
+# 本机运行杂项：缓存与自动化日志
+*.cache
+_clash_profiles.json
+/backend/@AutomationLog.txt
+# 第三方微信自动化引擎的字节码缓存
+/wechat/__pycache__/
+/wechat/versions/__pycache__/
