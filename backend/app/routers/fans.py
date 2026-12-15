@@ -513,6 +513,7 @@ class CompanionLocalIn(BaseModel):
     group_id: int
     message_id: int | None = None   # 不传则取该群最新一条
     save: bool = True               # 是否把回复写成群内的机器人消息
+    persona: str | None = None      # 可选：whale=蓝鲸鲸 / zhiyan=知言；不传则跟随当前设置
 
 
 @router.post('/companion/reply-imported')
@@ -543,8 +544,15 @@ def companion_reply_imported(payload:CompanionLocalIn):
         context = [{'name': m.anon_name, 'text': m.content[:120]} for m in window[-8:]]
         text = target.content
     cfg = companion.settings()
+    persona = payload.persona if payload.persona in ('whale', 'zhiyan') else (cfg.get('persona') or 'whale')
+    bot_name = '知言' if persona == 'zhiyan' else cfg['name']
     try:
-        result = companion.reply(text, context)
+        if persona == 'zhiyan':
+            result = companion._reply_zhiyan(text, context)
+        elif payload.persona == 'whale':
+            result = companion._reply_whale(text, context)
+        else:
+            result = companion.reply(text, context)
     except Exception as exc:
         raise HTTPException(400,str(exc))
     saved = None
@@ -553,7 +561,7 @@ def companion_reply_imported(payload:CompanionLocalIn):
             bot_msg = Message(
                 group_id=payload.group_id,
                 member_id=None,
-                anon_name=cfg['name'],
+                anon_name=bot_name,
                 ts=datetime.now(),
                 content=result['text'],
                 msg_type='text',
