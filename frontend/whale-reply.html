@@ -3,50 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>蓝鲸鲸 · 消息接话</title>
+<title>消息接话 · 蓝鲸鲸 / 知言</title>
 <style>
-:root{--pink:#d4537e;--pink-soft:#fce4ec;--mint:#1d9e75;--ink:#4b1528;--line:#f4c0d1;--bg:#fbeaf0}
+:root{--blue:#2b6cb0;--blue-soft:#e6f1fb;--mint:#1d9e75;--ink:#14294a;--line:#bfd8f0;--bg:#eef5fc}
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);
 background:radial-gradient(circle at 15% 0,#fff 0,transparent 45%),var(--bg);min-height:100vh;padding:20px}
 .wrap{max-width:720px;margin:0 auto}
-h1{font-size:20px;margin:0 0 4px}h1 small{font-size:12px;color:#993556;font-weight:400}
-.sub{color:#993556;font-size:12px;margin:0 0 18px}
+h1{font-size:20px;margin:0 0 4px}h1 small{font-size:12px;color:#3b6394;font-weight:400}
+.sub{color:#3b6394;font-size:12px;margin:0 0 18px}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px 20px;margin-bottom:14px;
-box-shadow:0 6px 18px -12px rgba(212,83,126,.4)}
+box-shadow:0 6px 18px -12px rgba(43,108,176,.35)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-label{font-size:12px;color:#993556}
+label{font-size:12px;color:#3b6394}
 select{flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
 .banner{padding:10px 14px;border-radius:12px;font-size:13px;margin-bottom:14px}
 .banner.warn{background:#fff3cd;color:#8a5a00;border:1px solid #ffe08a}
 .banner.ok{background:#e1f5ee;color:#0f6e56;border:1px solid #b7e4d4}
+.personas{display:flex;gap:8px;margin-bottom:14px}
+.personas button{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#f2f7fd;
+color:#3b6394;font:600 13px/1.2 inherit;cursor:pointer;transition:.15s}
+.personas button:hover{border-color:#8ab6e0;background:var(--blue-soft)}
+.personas button.on{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 4px 12px rgba(43,108,176,.3)}
 .msg{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;display:flex;gap:10px;align-items:flex-start}
 .msg .body{flex:1;min-width:0}
-.msg .who{font-size:12px;color:var(--pink);font-weight:600}
+.msg .who{font-size:12px;color:var(--blue);font-weight:600}
 .msg .txt{white-space:pre-wrap;word-break:break-word;margin-top:2px}
-.msg .ts{font-size:11px;color:#aaa;margin-top:2px}
-button{padding:7px 13px;border:0;border-radius:10px;background:var(--pink);color:#fff;font:inherit;font-size:12px;cursor:pointer;flex:none}
-button:disabled{opacity:.5;cursor:wait}
-.reply{margin:6px 0 0 0;padding:10px 12px;border-radius:12px;background:var(--pink-soft);border:1px dashed var(--line);white-space:pre-wrap}
-.empty{color:#aaa;text-align:center;padding:22px}
-.tip{font-size:11.5px;color:#993556;margin-top:10px;line-height:1.7}
-a{color:var(--pink)}
+.msg .ts{font-size:11px;color:#94a6bd;margin-top:2px}
+button.ask{padding:7px 13px;border:0;border-radius:10px;background:var(--blue);color:#fff;font:inherit;font-size:12px;cursor:pointer;flex:none;white-space:nowrap}
+button.ask:disabled{opacity:.5;cursor:wait}
+.personas button{flex:1;min-width:0}
+.reply{margin:6px 0 0 0;padding:10px 12px;border-radius:12px;background:var(--blue-soft);border:1px dashed var(--line);white-space:pre-wrap}
+.empty{color:#94a6bd;text-align:center;padding:22px}
+.tip{font-size:11.5px;color:#3b6394;margin-top:10px;line-height:1.7}
+a{color:var(--blue)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>🐳 蓝鲸鲸 · 消息接话 <small>对导入的聊天记录让鲸鲸接一句</small></h1>
-  <p class="sub">选中一条消息 → 让蓝鲸鲸接话 → 回复会写回该群，在工作台「历史消息」里也能看到。</p>
+  <h1>💬 消息接话 <small>对导入的聊天记录让鲸鲸或知言接一句</small></h1>
+  <p class="sub">选中一条消息 → 选好接话角色 → 回复会写回该群，在工作台「历史消息」里也能看到。</p>
 
   <div id="configBanner"></div>
+
+  <div class="personas" id="personaBar">
+    <button type="button" data-persona="whale">🐳 蓝鲸鲸</button>
+    <button type="button" data-persona="zhiyan">🔍 知言·联网</button>
+  </div>
 
   <div class="card">
     <div class="row">
       <label for="groupSel">选择群</label>
       <select id="groupSel"><option value="">加载中…</option></select>
-      <button id="loadBtn">刷新消息</button>
+      <button class="ask" id="loadBtn">刷新消息</button>
     </div>
-    <p class="tip">这里列出的是本地群（含导入的假消息）。选一条消息点「让鲸鲸接话」，鲸鲸会先回应这句具体内容。</p>
+    <p class="tip" id="modeTip"></p>
   </div>
 
   <div class="card">
@@ -62,13 +73,42 @@ const api = (path, opt) => fetch('/api' + path, opt).then(async r => {
   return d;
 });
 
+const KEY = 'zhiyan_reply_persona';
+const qs = new URLSearchParams(location.search).get('persona');
+let persona = (qs === 'zhiyan' || qs === 'whale') ? qs : (localStorage.getItem(KEY) || 'whale');
+if(persona !== 'zhiyan') persona = 'whale';
+
+function label(){
+  return persona === 'zhiyan'
+    ? {ask:'让知言接话', doing:'知言搜索思考中…', again:'再接一次', prefix:'🔍 ', tip:'知言会先联网查资料再回答，回答更像豆包式助手；用它接话会生成更有时效性的回复。'}
+    : {ask:'让鲸鲸接话', doing:'鲸鲸思考中…', again:'再接一次', prefix:'🐳 ', tip:'蓝鲸鲸保持原版温柔口吻，会先回应这条消息的具体内容。'};
+}
+
+function paintPersona(){
+  document.querySelectorAll('#personaBar button[data-persona]').forEach(b=>{
+    b.classList.toggle('on', b.getAttribute('data-persona') === persona);
+  });
+  $('modeTip').textContent = label().tip;
+  document.querySelectorAll('#msgList .ask[data-mid]').forEach(b=>{
+    if(!b.disabled) b.textContent = label().ask;
+  });
+}
+
+document.querySelectorAll('#personaBar button[data-persona]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    persona = b.getAttribute('data-persona');
+    localStorage.setItem(KEY, persona);
+    paintPersona();
+  });
+});
+
 async function checkConfig(){
   try{
     const st = await api('/qq-target');
     const ready = st.bot && st.bot.model_ready;
     $('configBanner').innerHTML = ready
-      ? '<div class="banner ok">✅ 大模型已配置，蓝鲸鲸可以正常接话。</div>'
-      : '<div class="banner warn">⚠️ 聊天模型密钥还没配置，鲸鲸现在回不了话。需要先在「设置」里填好大模型 API Key。</div>';
+      ? '<div class="banner ok">✅ 大模型已配置，蓝鲸鲸和知言都可以接话。</div>'
+      : '<div class="banner warn">⚠️ 聊天模型密钥还没配置，现在接不了话。需要先在「设置」里填好大模型 API Key。</div>';
   }catch(e){ $('configBanner').innerHTML=''; }
 }
 
@@ -99,27 +139,29 @@ async function loadMessages(){
           <div class="txt"></div>
           <div class="reply-slot"></div>
         </div>
-        <button onclick="askWhale(${m.id}, this)">让鲸鲸接话</button>
+        <button class="ask" data-mid="${m.id}" onclick="askBot(${m.id}, this)">${label().ask}</button>
       </div>`).join('');
     // 用 textContent 安全填充消息正文
     items.forEach((m,i)=>{ $('msgList').querySelectorAll('.txt')[i].textContent = m.content; });
   }catch(e){ $('msgList').innerHTML=`<div class="empty">加载失败：${e.message}</div>`; }
 }
 
-async function askWhale(mid, btn){
+async function askBot(mid, btn){
   const gid = $('groupSel').value;
-  btn.disabled=true; btn.textContent='鲸鲸思考中…';
+  const L = label();
+  btn.disabled=true; btn.textContent=L.doing;
   const slot = btn.closest('.msg').querySelector('.reply-slot');
   slot.innerHTML='';
   try{
     const r = await api('/companion/reply-imported', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({group_id:Number(gid), message_id:mid, save:true})
+      body: JSON.stringify({group_id:Number(gid), message_id:mid, save:true, persona: persona})
     });
     const box=document.createElement('div'); box.className='reply';
-    box.textContent='🐳 ' + r.text + (r.saved ? '\n（已写入该群历史消息）' : '');
+    const webNote = (persona==='zhiyan' && r.used_web) ? '（已联网搜索）' : '';
+    box.textContent = L.prefix + r.text + webNote + (r.saved ? '\n（已写入该群历史消息）' : '');
     slot.appendChild(box);
-    btn.textContent='再接一次'; btn.disabled=false;
+    btn.textContent=L.again; btn.disabled=false;
   }catch(e){
     const box=document.createElement('div'); box.className='reply';
     box.style.background='#fff3cd'; box.style.color='#8a5a00';
@@ -131,6 +173,7 @@ async function askWhale(mid, btn){
 
 $('groupSel').addEventListener('change', loadMessages);
 $('loadBtn').addEventListener('click', loadMessages);
+paintPersona();
 checkConfig();
 loadGroups();
 </script>
