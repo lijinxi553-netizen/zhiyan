@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>共享表情池 · 管理</title>
+<style>
+:root{--bg:#f6f8f6;--card:#fff;--line:#e6ece7;--ink:#2b3830;--sub:#6e8276;--brand:#3e7a5c;--warn:#b0574f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px}
+header{padding:18px 20px;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+header h1{font-size:18px;margin:0;letter-spacing:-.3px}
+header .sub{color:var(--sub);font-size:12px}
+.wrap{max-width:1080px;margin:0 auto;padding:16px 20px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:14px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.switch input{width:18px;height:18px;accent-color:var(--brand)}
+label{color:var(--sub);font-size:13px}
+button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 14px;font:inherit;color:var(--ink);cursor:pointer}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.danger{color:var(--warn)}
+button:hover{filter:brightness(.97)}
+input[type=text],input[type=number],textarea,select{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit;background:#fbfcfb;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--brand)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:13px;background:#fff}
+.chip.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.chip b{font-weight:600;margin-left:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cell{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;cursor:pointer;text-align:center}
+.cell img{width:100%;height:130px;object-fit:contain;background:#f2f5f2;display:block}
+.cell .cap{padding:4px 6px;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .cat{font-size:12px;color:var(--ink);font-weight:600;padding:0 4px}
+.notice{padding:8px 10px;border-radius:9px;background:#fdf3ef;color:var(--warn);font-size:13px;margin-bottom:8px;white-space:pre-line}
+.notice.good{background:#eef7f0;color:var(--brand)}
+.pend{border:1px dashed var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.pend img{max-width:96px;max-height:96px;display:block;margin:6px 0;border-radius:8px}
+.preview-box{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.preview-box{grid-template-columns:1fr}}
+.chosen img{max-width:220px;max-height:220px;border-radius:10px;border:1px solid var(--line);background:#fff;display:block;margin-top:8px}
+.cand{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.cand img{width:64px;height:64px;object-fit:contain;background:#f2f5f2;border-radius:8px}
+.muted{color:var(--sub);font-size:12px}
+dialog{border:1px solid var(--line);border-radius:14px;padding:18px;max-width:560px;width:calc(100vw - 40px)}
+dialog::backdrop{background:rgba(43,56,48,.35)}
+dialog .f{margin-bottom:10px}
+dialog label{display:block;margin-bottom:4px}
+dialog input,dialog textarea,dialog select{width:100%}
+dialog textarea{min-height:60px}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.stat{display:flex;gap:18px;flex-wrap:wrap}
+.stat div{background:var(--bg);border-radius:10px;padding:8px 14px}
+.stat b{font-size:18px;display:block}
+.stat span{color:var(--sub);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>共享表情池</h1><span class="sub">37 张用户选图 · catalog.json 随 Git 同步 · 管理页不改群聊</span></div>
+  <div class="row" style="margin-left:auto">
+    <label class="switch"><input type="checkbox" id="sw">总开关</label>
+    <label>概率 <input type="number" id="prob" min="0" max="100" step="1" style="width:64px">%</label>
+    <button class="primary" onclick="saveSettings()">保存设置</button>
+    <button onclick="exportCatalog()">导出 catalog</button>
+    <button onclick="reloadCatalog()">重新读盘</button>
+  </div>
+</header>
+<div class="wrap">
+  <div class="card">
+    <h2>状态</h2>
+    <div class="stat" id="stats"></div>
+    <div id="problems"></div>
+  </div>
+
+  <div class="card">
+    <h2>分类浏览（点击图片可编辑分类/标签）</h2>
+    <div class="chips" id="chips"></div>
+    <div class="grid" id="grid" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>上传共享原图</h2>
+    <div class="row">
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp">
+      <button class="primary" onclick="doUpload()">上传</button>
+    </div>
+    <div id="uploadMsg" style="margin-top:8px"></div>
+    <p class="muted" style="margin:8px 0 0">请选择这批共享素材中的原图。</p>
+  </div>
+
+
+
+  <div class="card">
+    <h2>输入聊天内容预览匹配（不发群）</h2>
+    <div class="preview-box">
+      <div>
+        <label style="display:block;margin-bottom:4px">群友消息</label>
+        <textarea id="msg" rows="3" style="width:100%" placeholder="例如：好饿啊，还没吃饭"></textarea>
+      </div>
+      <div>
+        <label style="display:block;margin-bottom:4px">机器人回复（可选）</label>
+        <textarea id="reply" rows="3" style="width:100%" placeholder="例如：快去吃饭，别饿着了"></textarea>
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>语气</label>
+      <select id="mood">
+        <option value="">（自动）</option>
+        <option>开心</option><option>安慰</option><option>疑惑</option><option>晚安</option>
+        <option>加油</option><option>傲娇</option><option>害羞</option><option>招呼</option>
+        <option>日常</option><option>难过</option><option>不配图</option>
+      </select>
+      <button class="primary" onclick="doPreview()">预览匹配</button>
+    </div>
+    <div id="previewOut" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <h2 id="dlgTitle" style="margin:0 0 12px"></h2>
+  <img id="dlgImg" style="max-width:100%;max-height:220px;display:block;margin:0 auto 12px;border-radius:10px;background:#f2f5f2">
+  <div class="f"><label>分类</label><input type="text" id="f-cat" list="catlist"><datalist id="catlist"></datalist></div>
+  <div class="f"><label>情绪/语气</label><input type="text" id="f-emo"></div>
+  <div class="f"><label>描述</label><input type="text" id="f-desc"></div>
+  <div class="f"><label>标签（逗号分隔）</label><input type="text" id="f-tags"></div>
+  <div class="f"><label>适用场景</label><input type="text" id="f-scen"></div>
+  <div class="actions"><button onclick="document.getElementById('dlg').close()">取消</button><button class="primary" onclick="saveItem()">保存</button></div>
+</dialog>
+
+<script>
+let items=[], stats={}, currentCat='', editing=null;
+const $=s=>document.querySelector(s);
+async function j(method,url,body){const r=await fetch(url,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||('HTTP '+r.status));return d;}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+async function loadSettings(){const d=await j('GET','/api/memes/settings');$('#sw').checked=!!d.enabled;$('#prob').value=Math.round(d.probability*100);renderStats(d.stats,d.problems);}
+function renderStats(st,problems){stats=st||stats;const box=$('#stats');if(!stats)return;box.innerHTML='';
+  const add=(v,l)=>box.insertAdjacentHTML('beforeend',`<div><b>${v}</b><span>${l}</span></div>`);
+  add(stats.total,'全部');Object.entries(stats.by_category||{}).forEach(([k,v])=>add(v,k));
+  const p=$('#problems');p.innerHTML=problems&&problems.length?`<div class="notice">自检问题：\n${problems.map(esc).join('\n')}</div>`:'<div class="notice good">素材自检通过，无损坏/缺失/重复。</div>';}
+async function saveSettings(){await j('POST','/api/memes/settings',{enabled:$('#sw').checked,probability:(parseFloat($('#prob').value)||0)/100});loadSettings();}
+async function loadItems(){const d=await j('GET','/api/memes/items');items=d.items;renderStats(d.stats,d.problems);renderChips();renderGrid();}
+function renderChips(){const box=$('#chips');const cats=['全部',...Object.keys(stats.by_category||{})];
+  box.innerHTML=cats.map(c=>`<span class="chip ${currentCat===c?'active':''}" onclick="setCat('${esc(c)}')">${esc(c)}<b>${c==='全部'?stats.total:(stats.by_category||{})[c]||0}</b></span>`).join('');
+  const dl=$('#catlist');dl.innerHTML=Object.keys(stats.by_category||{}).map(esc).map(c=>`<option value="${c}">`).join('');}
+function setCat(c){currentCat=c;renderChips();renderGrid();}
+function renderGrid(){const list=currentCat==='全部'?items:items.filter(i=>i.category===currentCat);
+  $('#grid').innerHTML=list.map(i=>`<div class="cell" onclick='openEdit(${JSON.stringify(i.name)})' title="${esc(i.description||'')}">
+    <img src="${esc(i.thumb)}" loading="lazy" alt="${esc(i.name)}"><div class="cat">${esc(i.category)}</div>
+    <div class="cap">${esc(i.name)} · ${esc(i.emotion||'')}</div></div>`).join('')||'<span class="muted">该分类暂无图片</span>';}
+let metaByName={};
+function openEdit(name){const i=items.find(x=>x.name===name);if(!i)return;editing=name;
+  $('#dlgTitle').textContent='编辑 '+name;$('#dlgImg').src='/api/memes/image/'+encodeURIComponent(name);
+  $('#f-cat').value=i.category||'';$('#f-emo').value=i.emotion||'';$('#f-desc').value=i.description||'';
+  $('#f-tags').value=(i.tags||[]).join(',');$('#f-scen').value=i.scenario||'';$('#dlg').showModal();}
+async function saveItem(){if(!editing)return;
+  const tags=$('#f-tags').value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean);
+  await j('PATCH','/api/memes/items/'+encodeURIComponent(editing),{category:$('#f-cat').value,emotion:$('#f-emo').value,description:$('#f-desc').value,tags,scenario:$('#f-scen').value});
+  $('#dlg').close();await loadItems();}
+async function doUpload(){const f=$('#file').files[0];if(!f)return;
+  const fd=new FormData();fd.append('file',f);
+  const r=await fetch('/api/memes/upload',{method:'POST',body:fd});const d=await r.json().catch(()=>({}));
+  $('#uploadMsg').innerHTML=r.ok?`<div class="notice good">${esc(d.message||'上传成功')}</div>`:`<div class="notice">${esc(d.detail||'上传失败')}</div>`;
+  $('#file').value='';}
+async function doPreview(){try{
+  const d=await j('POST','/api/memes/preview',{message:$('#msg').value,reply_text:$('#reply').value,mood:$('#mood').value});
+  const g=d.gating;
+  let html=`<div class="notice ${d.chosen?'good':''}">门控：开关${g.enabled?'开':'关'} · 概率${Math.round(g.probability*100)}% · ${esc(g.reason)}</div>`;
+  if(d.chosen){html+=`<div class="chosen"><b>会发这张：</b>${esc(d.chosen.category)}/${esc(d.chosen.emotion)} · ${esc(d.chosen.name)}（分 ${d.chosen.score}）<img src="${esc(d.chosen.url)}"></div>`;}
+  else html+=`<div class="notice">本轮只发文字，不配图。</div>`;
+  html+=`<div style="margin-top:10px"><b>候选（前${d.candidates.length}）：</b>`+d.candidates.map(c=>`<div class="cand"><img src="${esc(c.thumb)}"><div>${esc(c.name)}<div class="muted">${esc(c.category)}/${esc(c.emotion)} · ${esc(c.description||'')} · 分${c.score}</div></div></div>`).join('')+'</div>';
+  $('#previewOut').innerHTML=html;
+}catch(e){$('#previewOut').innerHTML=`<div class="notice">${esc(e.message)}</div>`;}}
+function exportCatalog(){window.location.href='/api/memes/catalog';}
+async function reloadCatalog(){const d=await j('POST','/api/memes/reload',{});loadItems();alert(d.ok?'重新读盘完成，自检通过。':'重新读盘完成，存在问题：\n'+(d.problems||[]).join('\n'));}
+loadSettings();loadItems();
+</script>
+</body>
+</html>
