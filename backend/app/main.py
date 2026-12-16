@@ -160,6 +160,11 @@ async def _cache_headers(request, call_next):
     return response
 
 
+@app.get("/app/memes")
+def memes_page(local: bool = False):
+    return spa("memes") if local else meme_admin_page()
+
+
 @app.get("/app/{path:path}")
 def spa(path: str = ""):
     from fastapi.responses import FileResponse
