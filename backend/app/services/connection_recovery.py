@@ -34,6 +34,9 @@ def record(status, error=False):
 
 def request():
     global _last_attempt, _running
+    from . import qq_native
+    if qq_native.autostart_blocked():
+        return False
     with _lock:
         if _running or (_last_attempt and time.monotonic() - _last_attempt < 180):
             return False
