@@ -123,18 +123,20 @@ LOGIN_HTML = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>知言 · 访问验证</title>
 <style>
-body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 20% 15%,#e7f2ec,transparent 65%),#f6f8f6;
-font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#2b3830}
-.card{box-sizing:border-box;width:min(calc(100vw - 32px),400px);background:#fff;border:1px solid #e6ece7;border-radius:24px;padding:32px 26px;
-box-shadow:0 10px 30px rgba(43,56,48,.06)}
-h1{font-size:24px;margin:0 0 10px;letter-spacing:-.5px}p{font-size:14px;color:#6e8276;margin:0 0 24px;line-height:1.8}.eyebrow{font-size:12px;color:#55816a;margin-bottom:16px;letter-spacing:1px}label{font-size:13px;color:#53675b;display:block;margin-bottom:8px}.input-wrap{position:relative}.input-wrap input{padding-right:65px}.reveal{position:absolute;right:6px;top:2px;width:54px;margin:0;padding:12px 0;background:transparent;color:#557764;font-size:12px}.reveal:active{background:transparent}button:disabled{opacity:.65;cursor:wait}.foot{font-size:12px;margin:18px 0 0;text-align:center;color:#87988d}input:focus-visible,button:focus-visible{outline:3px solid #a3cdb3;outline-offset:3px}
-input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #e0e8e2;border-radius:10px;
-font:inherit;font-size:16px;outline:none;background:#fbfcfb}
-input:focus{border-color:#9cc4ab}
-button{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#3e7a5c;color:#fff;
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:20px;box-sizing:border-box;
+background-image:linear-gradient(105deg,rgba(238,246,255,.88) 0%,rgba(220,236,255,.72) 46%,rgba(120,140,220,.38) 100%),url('/assets/mizuki-wallpaper.webp');
+background-size:cover;background-position:center,72% 20%;
+font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#172b52}
+.card{box-sizing:border-box;width:min(calc(100vw - 40px),410px);background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.78);border-radius:28px;padding:34px 28px;
+box-shadow:0 26px 70px rgba(24,48,110,.28);backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35)}
+h1{font-size:24px;margin:0 0 10px;letter-spacing:-.5px}p{font-size:14px;color:#48658f;margin:0 0 24px;line-height:1.8}.eyebrow{font-size:12px;color:#3d7bd6;font-weight:700;margin-bottom:16px;letter-spacing:1px}label{font-size:13px;color:#33517f;display:block;margin-bottom:8px}.input-wrap{position:relative}.input-wrap input{padding-right:65px}.reveal{position:absolute;right:6px;top:2px;width:54px;margin:0;padding:12px 0;background:transparent;color:#3d7bd6;font-size:12px}.reveal:active{background:transparent}button:disabled{opacity:.65;cursor:wait}.foot{font-size:12px;margin:18px 0 0;text-align:center;color:#6d88ad}input:focus-visible,button:focus-visible{outline:3px solid #a9c8f1;outline-offset:3px}
+input{width:100%;box-sizing:border-box;padding:13px 15px;border:1px solid rgba(126,168,224,.55);border-radius:14px;
+font:inherit;font-size:16px;outline:none;background:rgba(255,255,255,.94);color:#172b52}
+input:focus{border-color:#3d7bd6;box-shadow:0 0 0 4px rgba(61,123,214,.16)}
+button{width:100%;margin-top:12px;padding:13px;border:0;border-radius:14px;background:linear-gradient(120deg,#3d7bd6,#6a6ad4);color:#fff;box-shadow:0 10px 24px rgba(61,112,205,.36);cursor:pointer;
 font:inherit;font-size:15px;font-weight:600}
-button:active{background:#35694f}
-.err{color:#b0574f;font-size:12px;margin-top:10px;min-height:16px}
+button:active{filter:brightness(.94)}
+.err{color:#c2414f;font-size:12px;margin-top:10px;min-height:16px}
 </style></head><body>
 <form class="card" method="post" action="/login">
   <div class="eyebrow">月玖的私有工作台</div><h1>欢迎回来</h1>

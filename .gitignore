@@ -58,3 +58,10 @@ Thumbs.db
 /frontend/dist/assets/.theme-backup/
 /frontend/dist/assets/.persona-backup/
 /frontend/dist/.avatar-backup-index.html
+
+# 本地临时/运行残留（不入库）
+/clash_profiles.json
+/_clash_profiles.json
+/edge-cdp-*/
+/backend/jieba.cache
+/backend/@AutomationLog.txt
