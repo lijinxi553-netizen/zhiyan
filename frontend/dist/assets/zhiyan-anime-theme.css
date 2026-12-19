@@ -91,3 +91,121 @@ h1,h2,.section-heading h2,.dashboard-head h1,.page-title{
   .card,.stat-card,.kpi,.el-card,.el-button,.el-menu-item{transition:none}
   .stat-card:hover,.kpi:hover,.card:hover,.el-button:hover{transform:none}
 }
+
+/* ===== 左侧任务栏 · 二次元灵动版 =====
+   粉紫蓝渐变毛玻璃 + 星光樱花装饰 + 胶囊菜单 + 弹跳微动效。
+   纯视觉覆盖，不改布局与点击区域。 */
+.sidebar{
+  position:relative;
+  background:
+    radial-gradient(220px 180px at 85% -4%,rgba(247,168,196,.55),transparent 70%),
+    radial-gradient(240px 220px at -10% 62%,rgba(142,201,242,.42),transparent 70%),
+    radial-gradient(200px 200px at 110% 96%,rgba(183,166,232,.45),transparent 70%),
+    linear-gradient(175deg,rgba(255,240,248,.88) 0%,rgba(243,238,255,.84) 46%,rgba(227,242,255,.88) 100%) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  border-right:1px solid rgba(255,255,255,.9) !important;
+  box-shadow:14px 0 44px rgba(183,140,220,.20),inset -1px 0 0 rgba(247,168,196,.35);
+  overflow:hidden;
+}
+/* 星光樱花漂浮装饰层 */
+.sidebar::before{
+  content:"✦ 🌸 ✧ ♡ ✦ 🌸 ✧";
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  font-size:13px;letter-spacing:46px;line-height:118px;
+  color:rgba(229,107,154,.30);white-space:pre-wrap;word-break:break-all;
+  padding:66px 0 0 18px;transform:rotate(-4deg) scale(1.15);
+  animation:zy-side-float 9s ease-in-out infinite alternate;
+}
+@keyframes zy-side-float{from{transform:rotate(-4deg) scale(1.15) translateY(-6px)}to{transform:rotate(-4deg) scale(1.15) translateY(10px)}}
+/* 底部渐变光带 */
+.sidebar::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:110px;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(247,168,196,.30) 62%,rgba(183,166,232,.38));
+}
+.sidebar>*{position:relative;z-index:1}
+/* 品牌区 */
+.sidebar .brand{
+  margin:16px 14px 8px;padding:16px 16px 14px !important;border-radius:22px;
+  background:linear-gradient(125deg,rgba(255,255,255,.82),rgba(255,238,248,.62)) !important;
+  border:1px solid rgba(255,255,255,.95) !important;
+  box-shadow:0 10px 28px rgba(229,107,154,.18),inset 0 1px 0 #fff;
+  transition:transform .35s var(--zy-spring),box-shadow .35s ease;
+}
+.sidebar .brand:hover{transform:translateY(-2px) rotate(-.4deg);box-shadow:0 16px 34px rgba(229,107,154,.26),inset 0 1px 0 #fff}
+.sidebar .brand img,.sidebar .brand svg{filter:drop-shadow(0 4px 10px rgba(229,107,154,.45))}
+.sidebar .brand strong,.sidebar .brand b,.sidebar .brand span:first-of-type{
+  background:linear-gradient(92deg,#e56b9a,#9b7ede 58%,#4a90d9);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+}
+/* 分组标题 */
+.sidebar .nav-heading{
+  display:flex;align-items:center;gap:8px;
+  color:#a06bb5 !important;font-weight:800;letter-spacing:.14em !important;
+}
+.sidebar .nav-heading::before{content:"✦";font-size:10px;color:#e56b9a;animation:zy-twinkle 2.6s ease-in-out infinite}
+.sidebar .nav-heading::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(229,107,154,.45),transparent)}
+@keyframes zy-twinkle{0%,100%{opacity:.35;transform:scale(.85) rotate(0)}50%{opacity:1;transform:scale(1.25) rotate(24deg)}}
+/* 菜单胶囊 */
+.sidebar .nav-item{
+  min-height:44px !important;border-radius:16px !important;margin-bottom:6px !important;
+  padding:0 14px !important;color:#5d4f7d !important;font-weight:600;
+  border:1px solid transparent !important;
+  transition:transform .32s var(--zy-spring),background .25s ease,box-shadow .25s ease,color .2s ease !important;
+}
+.sidebar .nav-item .nav-icon{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;flex:none;border-radius:11px;font-size:16px;
+  background:rgba(255,255,255,.75);
+  box-shadow:inset 0 1px 0 #fff,0 3px 10px rgba(183,140,220,.18);
+  transition:transform .32s var(--zy-spring),background .25s ease;
+}
+.sidebar .nav-item:hover{
+  background:linear-gradient(92deg,rgba(255,255,255,.92),rgba(255,238,248,.75)) !important;
+  color:#8a2f5c !important;transform:translateX(5px) scale(1.015) !important;
+  border-color:rgba(247,168,196,.55) !important;
+  box-shadow:0 8px 22px rgba(229,107,154,.20);
+}
+.sidebar .nav-item:hover .nav-icon{transform:rotate(-8deg) scale(1.14);background:linear-gradient(135deg,#ffd9e9,#e6dcff)}
+.sidebar .nav-item:active{transform:translateX(5px) scale(.97) !important}
+/* 选中态：渐变胶囊 + 爱心指示 */
+.sidebar .nav-item.active{
+  background:linear-gradient(92deg,#f7a8c4 0%,#c9a8ec 58%,#8ec9f2 115%) !important;
+  color:#fff !important;font-weight:800;
+  border-color:rgba(255,255,255,.85) !important;
+  box-shadow:0 10px 26px rgba(229,107,154,.42),inset 0 1px 0 rgba(255,255,255,.75);
+  transform:translateX(3px);
+}
+.sidebar .nav-item.active .nav-icon{background:rgba(255,255,255,.92);box-shadow:0 4px 12px rgba(138,47,92,.25)}
+.sidebar .nav-item.active::after{
+  content:"♡";margin-left:auto;font-size:15px;color:#fff;
+  text-shadow:0 2px 8px rgba(138,47,92,.5);
+  animation:zy-heartbeat 1.8s ease-in-out infinite;
+}
+@keyframes zy-heartbeat{0%,100%{transform:scale(1)}18%{transform:scale(1.28)}36%{transform:scale(1.05)}54%{transform:scale(1.2)}}
+/* 侧边栏滚动条 */
+.sidebar .sidebar-scroll{scrollbar-width:thin;scrollbar-color:#e8a6c8 transparent;padding-bottom:26px !important}
+.sidebar .sidebar-scroll::-webkit-scrollbar{width:6px}
+.sidebar .sidebar-scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--zy-pink),var(--zy-lav));border:none}
+@media (prefers-reduced-motion:reduce){
+  .sidebar::before,.sidebar .nav-heading::before,.sidebar .nav-item.active::after{animation:none}
+  .sidebar .brand,.sidebar .nav-item,.sidebar .nav-item .nav-icon{transition:none}
+  .sidebar .brand:hover,.sidebar .nav-item:hover{transform:none}
+}
+.sidebar .brand .logo{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  width:42px;height:42px;border-radius:15px;color:#fff !important;
+  background:linear-gradient(135deg,#f28bb4,#b7a6e8 62%,#8ec9f2) !important;
+  box-shadow:0 8px 20px rgba(229,107,154,.45),inset 0 1px 0 rgba(255,255,255,.7);
+  transition:transform .35s var(--zy-spring);
+}
+.sidebar .brand:hover .logo{transform:rotate(-7deg) scale(1.08)}
+.sidebar .brand .logo svg{width:24px;height:24px;filter:none}
+.sidebar .brand .brand-title{
+  font-size:21px;font-weight:900;letter-spacing:.06em;
+  background:linear-gradient(92deg,#e56b9a,#9b7ede 58%,#4a90d9);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+}
+.sidebar .brand .brand-title::after{content:" ✦";font-size:13px;-webkit-text-fill-color:#e56b9a;color:#e56b9a}
+.sidebar .nav-item.active .nav-icon{color:#d14f85 !important}
+.sidebar .nav-item .nav-icon{color:#9b7ede}
+.sidebar .nav-item:hover .nav-icon{color:#d14f85}
