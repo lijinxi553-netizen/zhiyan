@@ -1678,3 +1678,181 @@ scene.addEventListener("pointerdown", function(e){
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
 else init();
 })();
+
+/* 粉桃功能菜单：点粉桃身体冒出聊天框，接回「接话 / AI 模型」两个功能（原 persona-switch 逻辑） */
+(function(){
+  "use strict";
+  var API = "/api/qq-target", BOT = "/api/qq-target/bot", KEY = "zhiyan_persona";
+  var current = "whale";
+  try { current = localStorage.getItem(KEY) || "whale"; } catch(e){}
+  function ready(){
+    var host = document.getElementById("fentao-pet-host");
+    if(!host || !host.shadowRoot) return false;
+    var ROOT = host.shadowRoot;
+    var petWrap = ROOT.querySelector("#petWrap");
+    if(!petWrap || ROOT.querySelector("#ft-menu")) return !!petWrap;
+    var style = document.createElement("style");
+    style.textContent = [
+      "#ft-menu{position:absolute;left:50%;bottom:calc(100% - 26px);transform:translateX(-50%) translateY(10px) scale(.85);",
+      "width:230px;z-index:20;pointer-events:none;opacity:0;transform-origin:50% 100%;",
+      "transition:opacity .22s,transform .38s cubic-bezier(.34,1.8,.64,1);",
+      "font-family:'PingFang SC','Microsoft YaHei',sans-serif}",
+      "#ft-menu.open{opacity:1;transform:translateX(-50%) translateY(0) scale(1);pointer-events:auto}",
+      "#ft-menu .ft-card{position:relative;background:rgba(255,255,255,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);",
+      "border:2px solid rgba(255,183,213,.9);border-radius:20px;padding:12px;",
+      "box-shadow:0 14px 34px rgba(201,79,134,.28),inset 0 1px 0 #fff}",
+      "#ft-menu .ft-card::after{content:'';position:absolute;left:50%;bottom:-9px;width:16px;height:16px;",
+      "background:rgba(255,240,246,.95);border-right:2px solid rgba(255,183,213,.9);border-bottom:2px solid rgba(255,183,213,.9);",
+      "transform:translateX(-50%) rotate(45deg);border-radius:3px}",
+      "#ft-menu .ft-title{font-size:13px;font-weight:800;color:#c94f86;margin:0 2px 9px;letter-spacing:.5px}",
+      "#ft-menu .ft-opt{display:flex;align-items:center;gap:8px;width:100%;border:none;cursor:pointer;text-align:left;",
+      "border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:800;color:#7a4f79;min-height:42px;",
+      "background:linear-gradient(180deg,#fff,#ffeef6);box-shadow:0 4px 12px rgba(180,120,170,.20),inset 0 -2px 0 rgba(255,170,205,.55);",
+      "transition:transform .15s,box-shadow .15s;font-family:inherit}",
+      "#ft-menu .ft-opt+.ft-opt{margin-top:8px}",
+      "#ft-menu .ft-opt:hover{transform:translateY(-2px) scale(1.02)}",
+      "#ft-menu .ft-opt:active{transform:scale(.96)}",
+      "#ft-menu .ft-opt .ft-caret{margin-left:auto;font-size:10px;opacity:.65;transition:transform .2s}",
+      "#ft-menu .ft-opt.expanded .ft-caret{transform:rotate(180deg)}",
+      "#ft-menu .ft-sub{display:none;margin:8px 2px 2px}",
+      "#ft-menu .ft-sub.open{display:block;animation:ftPop .28s cubic-bezier(.34,1.6,.64,1)}",
+      "@keyframes ftPop{from{opacity:0;transform:translateY(-5px) scale(.96)}to{opacity:1;transform:none}}",
+      "#ft-menu .ft-link{display:flex;align-items:center;gap:7px;padding:9px 11px;border-radius:12px;text-decoration:none;",
+      "font-size:13px;font-weight:700;transition:transform .15s}",
+      "#ft-menu .ft-link:hover{transform:translateX(2px)}",
+      "#ft-menu .ft-link small{margin-left:auto;font-size:10px;font-weight:500;opacity:.72}",
+      "#ft-menu .ft-link.whale{background:#eaf8f2;color:#157a5b}",
+      "#ft-menu .ft-link.zhiyan{background:#eaf2fc;color:#245ea3;margin-top:6px}",
+      "#ft-menu .ft-row{display:flex;gap:6px}",
+      "#ft-menu .ft-row button{flex:1;cursor:pointer;border:2px solid #ffd3e6;background:#fff5fa;color:#a35b86;",
+      "border-radius:12px;padding:8px 4px;font-size:12.5px;font-weight:800;font-family:inherit;transition:all .15s;min-height:38px}",
+      "#ft-menu .ft-row button:hover{border-color:#ff9ec4;transform:translateY(-1px)}",
+      "#ft-menu .ft-row button.on{background:linear-gradient(180deg,#ff9ec4,#ff6fa5);color:#fff;border-color:#ff6fa5;",
+      "box-shadow:0 5px 14px rgba(255,110,165,.42)}",
+      "#ft-menu .ft-desc{margin-top:8px;font-size:11px;line-height:1.55;color:#9a7fa3}",
+      "#ft-menu .ft-status{margin-top:8px;font-size:11.5px;font-weight:700;color:#c94f86;min-height:15px;text-align:center}"
+    ].join("");
+    ROOT.appendChild(style);
+    var menu = document.createElement("div");
+    menu.id = "ft-menu";
+    menu.setAttribute("role", "menu");
+    menu.innerHTML =
+      '<div class="ft-card">' +
+        '<div class="ft-title">✨ 粉桃帮你选一个嘛</div>' +
+        '<button type="button" class="ft-opt" data-ft="reply"><span>💬</span>接话<span class="ft-caret">▲</span></button>' +
+        '<div class="ft-sub" data-sub="reply">' +
+          '<a class="ft-link whale" href="/whale-reply?persona=whale">🐳 鲸鲸接话<small>温柔口吻</small></a>' +
+          '<a class="ft-link zhiyan" href="/whale-reply?persona=zhiyan">🔍 知言接话<small>联网更聪明</small></a>' +
+        '</div>' +
+        '<button type="button" class="ft-opt" data-ft="model"><span>🤖</span>AI 模型<span class="ft-caret">▲</span></button>' +
+        '<div class="ft-sub" data-sub="model">' +
+          '<div class="ft-row">' +
+            '<button type="button" data-persona="whale">🐳 蓝鲸鲸</button>' +
+            '<button type="button" data-persona="zhiyan">🔍 知言·联网</button>' +
+          '</div>' +
+          '<div class="ft-desc"></div>' +
+        '</div>' +
+        '<div class="ft-status" aria-live="polite"></div>' +
+      '</div>';
+    petWrap.appendChild(menu);
+    var bubble = ROOT.querySelector("#bubble");
+    var statusEl = menu.querySelector(".ft-status");
+    function isOpen(){ return menu.classList.contains("open"); }
+    function paint(){
+      menu.querySelectorAll("button[data-persona]").forEach(function(b){
+        b.classList.toggle("on", b.getAttribute("data-persona") === current);
+      });
+      menu.querySelector(".ft-desc").textContent = current === "zhiyan"
+        ? "知言会联网查资料，回答更像豆包式助手。群里叫「知言」或 @它即可。"
+        : "蓝鲸鲸保持原版口吻，温柔的鲸鱼人设。群里叫「蓝鲸鲸 / 鲸鲸」即可。";
+    }
+    function loadPersona(){
+      fetch(API, { credentials: "same-origin" })
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          var p = d && d.bot && d.bot.persona;
+          if(p === "whale" || p === "zhiyan"){ current = p; try{ localStorage.setItem(KEY, p); }catch(e){} }
+          paint();
+        }).catch(function(){ paint(); });
+    }
+    function switchTo(persona){
+      if(persona === current){ statusEl.textContent = "已经是「" + (persona === "zhiyan" ? "知言" : "蓝鲸鲸") + "」啦"; return; }
+      statusEl.textContent = "切换中…";
+      fetch(API, { credentials: "same-origin" })
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          var bot = (d && d.bot) || {};
+          return fetch(BOT, {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              enabled: !!bot.enabled,
+              probability: bot.probability == null ? 0.08 : bot.probability,
+              cooldown: bot.cooldown == null ? 180 : bot.cooldown,
+              persona: persona
+            })
+          });
+        })
+        .then(function(r){ if(!r.ok) throw new Error("切换失败"); return r.json(); })
+        .then(function(){
+          current = persona; try{ localStorage.setItem(KEY, persona); }catch(e){}
+          paint();
+          statusEl.textContent = "已切换到「" + (persona === "zhiyan" ? "知言·联网" : "蓝鲸鲸") + "」💗";
+        })
+        .catch(function(e){ statusEl.textContent = "切换失败：" + (e && e.message ? e.message : "请稍后再试"); });
+    }
+    function openMenu(){
+      menu.classList.add("open");
+      if(bubble) bubble.classList.remove("show");
+      loadPersona();
+    }
+    function closeMenu(){
+      menu.classList.remove("open");
+      menu.querySelectorAll(".ft-sub.open").forEach(function(s){ s.classList.remove("open"); });
+      menu.querySelectorAll(".ft-opt.expanded").forEach(function(b){ b.classList.remove("expanded"); });
+    }
+    menu.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+    menu.addEventListener("pointerup", function(e){ e.stopPropagation(); });
+    menu.querySelectorAll(".ft-opt").forEach(function(btn){
+      btn.addEventListener("click", function(e){
+        e.stopPropagation();
+        var key = btn.getAttribute("data-ft");
+        var sub = menu.querySelector('[data-sub="' + key + '"]');
+        var willOpen = !sub.classList.contains("open");
+        menu.querySelectorAll(".ft-sub.open").forEach(function(s){ s.classList.remove("open"); });
+        menu.querySelectorAll(".ft-opt.expanded").forEach(function(b){ b.classList.remove("expanded"); });
+        if(willOpen){ sub.classList.add("open"); btn.classList.add("expanded"); }
+      });
+    });
+    menu.querySelectorAll("button[data-persona]").forEach(function(b){
+      b.addEventListener("click", function(e){ e.stopPropagation(); switchTo(b.getAttribute("data-persona")); });
+    });
+    /* 单击身体弹菜单/收起；头部摸头、脸颊捏脸、拖拽、连戳生气保持原样 */
+    var down = null;
+    petWrap.addEventListener("pointerdown", function(e){
+      if(e.target.closest && e.target.closest("#ft-menu")){ down = null; return; }
+      var r = petWrap.getBoundingClientRect();
+      down = { x: e.clientX, y: e.clientY, relY: (e.clientY - r.top) / r.height };
+    }, true);
+    petWrap.addEventListener("pointerup", function(e){
+      if(!down) return;
+      var moved = Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 9;
+      var relY = down.relY; down = null;
+      if(moved) return;                 /* 拖拽不弹菜单 */
+      if(relY < 0.42){ if(isOpen()) closeMenu(); return; }  /* 头/脸颊：原互动，顺手收菜单 */
+      if(isOpen()) closeMenu(); else openMenu();
+    }, true);
+    document.addEventListener("pointerdown", function(e){
+      if(isOpen() && e.target !== host) closeMenu();   /* 点空白处收起 */
+    }, true);
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeMenu(); });
+    /* 菜单打开时暂停随机气泡，避免打架 */
+    setInterval(function(){ if(isOpen() && bubble) bubble.classList.remove("show"); }, 300);
+    paint();
+    return true;
+  }
+  if(!ready()){
+    var tries = 0;
+    var timer = setInterval(function(){ if(ready() || ++tries > 40) clearInterval(timer); }, 250);
+  }
+})();
