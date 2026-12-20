@@ -1778,7 +1778,7 @@ else init();
         '</div>' +
         '<div class="ft-status" aria-live="polite"></div>' +
       '</div>';
-    petWrap.appendChild(menu);
+    /* 接话 / AI 模型 已迁到左下角「AI 模型」面板（zhiyan-model-switch.js），此菜单不再挂载 */
     var bubble = ROOT.querySelector("#bubble");
     var statusEl = menu.querySelector(".ft-status");
     function isOpen(){ return menu.classList.contains("open"); }
@@ -1864,7 +1864,7 @@ else init();
       var relY = down.relY; down = null;
       if(moved) return;                 /* 拖拽不弹菜单 */
       if(relY < 0.42){ if(isOpen()) closeMenu(); return; }  /* 头/脸颊：原互动，顺手收菜单 */
-      if(isOpen()) closeMenu(); else openMenu();
+      /* 单击身体不再弹菜单：接话 / AI 模型 已迁到左下角「AI 模型」面板 */
     }, true);
     document.addEventListener("pointerdown", function(e){
       if(isOpen() && e.target !== host) closeMenu();   /* 点空白处收起 */

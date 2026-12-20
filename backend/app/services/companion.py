@@ -46,6 +46,25 @@ def settings():
     return cfg
 
 
+def set_persona(persona):
+    """只改人设，不动 enabled/概率/冷却，也不要求 QQ 在线。"""
+    persona = 'zhiyan' if str(persona or '').strip().lower() == 'zhiyan' else 'whale'
+    with SessionLocal() as db:
+        row = db.get(Setting, 'companion_settings')
+        try:
+            cfg = {**DEFAULTS, **json.loads(row.value)} if row else {**DEFAULTS}
+        except ValueError:
+            cfg = {**DEFAULTS}
+        cfg['persona'] = persona
+        value = json.dumps(cfg, ensure_ascii=False)
+        if row:
+            row.value = value
+        else:
+            db.add(Setting(key='companion_settings', value=value))
+        db.commit()
+    return cfg
+
+
 def save(value):
     previous=settings()
     cfg = {**previous, **value}

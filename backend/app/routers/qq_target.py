@@ -34,6 +34,17 @@ def bot(payload:Bot):
     return service.status()
 
 
+class Persona(BaseModel):
+    persona:str='whale'
+
+
+@router.post('/qq-target/persona')
+def set_persona(payload:Persona):
+    """只切人设：不解锁/暂停接话，也不要求 QQ 在线。"""
+    cfg=companion.set_persona(payload.persona)
+    return {'bot':cfg,'status':service.status()}
+
+
 @router.post('/qq-target/autologin')
 def autologin():
     """掉线后一键尝试用上次的会话恢复登录；没有会话时会提示需要扫码。"""
