@@ -15,7 +15,7 @@ function init(){
   function spawn(any){
     return {x:Math.random()*W,y:any?Math.random()*H:-16,r:2+Math.random()*4.5,
       vy:.25+Math.random()*.55,vx:-.25+Math.random()*.5,ph:Math.random()*6.28,
-      petal:Math.random()<.45,hue:Math.random()<.6?"247,168,196":"183,166,232"};
+      petal:Math.random()<.45,hue:(window.__zyPalette||["247,168,196","183,166,232"])[Math.random()<.6?0:1]};
   }
   var last=0;
   function tick(ts){
@@ -35,6 +35,51 @@ function init(){
     }
   }
   requestAnimationFrame(tick);
+}
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
+})();
+
+/* 主题切换：背景+配色一起换，localStorage 记住 */
+(function(){
+"use strict";
+var THEMES=[
+ {id:"sakura",name:"粉桃樱花",icon:"🌸",dot:"linear-gradient(135deg,#f7a8c4,#b7a6e8,#8ec9f2)",pal:["247,168,196","183,166,232"]},
+ {id:"starry",name:"星夜紫蓝",icon:"🌙",dot:"linear-gradient(135deg,#3a2a7a,#7a5fe0,#4a90d9)",pal:["200,180,255","140,200,255"]},
+ {id:"matcha",name:"抹茶奶绿",icon:"🍵",dot:"linear-gradient(135deg,#a8d88a,#e8f0a8,#f2d98a)",pal:["160,215,140","240,220,150"]},
+ {id:"mint",name:"海盐薄荷",icon:"🫧",dot:"linear-gradient(135deg,#7ad0c2,#8ec9f2,#c8f2e8)",pal:["130,225,205","150,210,250"]}
+];
+function apply(id){
+  var t=THEMES.filter(function(x){return x.id===id})[0]||THEMES[0];
+  document.documentElement.setAttribute("data-theme",t.id);
+  window.__zyPalette=t.pal;
+  try{localStorage.setItem("zhiyan_theme",t.id)}catch(e){}
+  var items=document.querySelectorAll("#zy-theme-switch .zy-ts-item");
+  items.forEach(function(el){el.classList.toggle("on",el.dataset.theme===t.id)});
+  var cur=document.getElementById("zy-ts-cur");
+  if(cur) cur.textContent=t.icon+" "+t.name;
+}
+var saved="sakura";
+try{saved=localStorage.getItem("zhiyan_theme")||"sakura"}catch(e){}
+apply(saved);
+function init(){
+  if(document.getElementById("zy-theme-switch")) return;
+  var box=document.createElement("div"); box.id="zy-theme-switch";
+  var html='<div class="zy-ts-panel"><div class="zy-ts-title">✦ 切换主题 ✦</div>';
+  THEMES.forEach(function(t){
+    html+='<button class="zy-ts-item" data-theme="'+t.id+'"><span class="zy-ts-dot" style="background:'+t.dot+'"></span>'+t.icon+" "+t.name+'<span class="zy-ts-check">♡</span></button>';
+  });
+  html+='</div><button class="zy-ts-btn" id="zy-ts-toggle">🎨 <span id="zy-ts-cur"></span></button>';
+  box.innerHTML=html;
+  document.body.appendChild(box);
+  apply(document.documentElement.getAttribute("data-theme")||saved);
+  document.getElementById("zy-ts-toggle").addEventListener("click",function(e){
+    e.stopPropagation(); box.classList.toggle("open");
+  });
+  box.querySelectorAll(".zy-ts-item").forEach(function(el){
+    el.addEventListener("click",function(){apply(el.dataset.theme); box.classList.remove("open");});
+  });
+  document.addEventListener("click",function(e){ if(!box.contains(e.target)) box.classList.remove("open"); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") box.classList.remove("open"); });
 }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
 })();
