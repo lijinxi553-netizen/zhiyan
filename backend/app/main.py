@@ -7,6 +7,7 @@ from __future__ import annotations
 import sys
 import os
 import hashlib
+import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -101,6 +102,9 @@ if sys.platform == "win32" and os.environ.get("ZHIYAN_WEB_ONLY") != "1":
     app.include_router(wechat.router, prefix="/api", tags=["微信联动"])
 # 生产模式：若前端已构建，则直接由后端托管（单端口运行）
 _DIST = PROJECT_DIR / "frontend" / "dist"
+# 补充静态资源 MIME：部分 Windows 环境的注册表没有 .webp，会退回 application/octet-stream
+for _ext, _mime in ((".webp", "image/webp"), (".avif", "image/avif"), (".woff2", "font/woff2")):
+    mimetypes.add_type(_mime, _ext)
 if (_DIST / "assets").exists():
     app.mount("/assets", StaticFiles(directory=str(_DIST / "assets")), name="assets")
 

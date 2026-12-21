@@ -1,0 +1,52 @@
+/* 手机端优化层 —— 只在小屏生效，不改桌面布局
+   1) 粉桃桌宠：等比缩小到约 46%，让位给卡片与底部导航
+   2) 主题切换按钮：上移到导航栏之上，避免压住「工作台」标签
+   3) 小屏下卡片间距与字号微调，长文本不挤出屏幕 */
+
+@media (max-width: 760px) {
+  /* 桌宠：缩小 + 贴右下角、抬高到底部导航之上 */
+  #fentao-pet-host {
+    transform: scale(0.40) !important;
+    transform-origin: 100% 100% !important;
+    right: 0 !important;
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 主题切换：挪到桌宠左侧、底部导航上方 */
+  #zy-theme-switch {
+    left: 8px !important;
+    right: auto !important;
+    bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: scale(0.88);
+    transform-origin: 0 100%;
+  }
+  #zy-theme-switch .zy-ts-btn {
+    padding: 6px 12px !important;
+    font-size: 12.5px !important;
+    min-height: 34px !important;
+  }
+  #zy-theme-switch .zy-ts-panel {
+    max-height: 46vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 卡片与文字：小屏压缩一下留白，避免长标题换行挤压 */
+  #app .card,
+  #app [class*="card"] {
+    border-radius: 18px;
+  }
+  #app h1 { font-size: 24px !important; }
+  #app h2 { font-size: 18px !important; }
+}
+
+/* 更窄的机型（≤380px）再收一档 */
+@media (max-width: 380px) {
+  #fentao-pet-host {
+    transform: scale(0.4) !important;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #zy-theme-switch {
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
