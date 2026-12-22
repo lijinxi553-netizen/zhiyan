@@ -21,7 +21,7 @@ if __package__ in (None, ""):  # 允许 python app/main.py 直接运行
 
 from app.config import APP_NAME, APP_SLOGAN, APP_SUBTITLE, PROJECT_DIR, VERSION  # noqa: E402
 from app.database import init_db  # noqa: E402
-from app.routers import analysis, core, data, fans, reports, risk, greetings, qq_target, net, admin  # noqa: E402
+from app.routers import analysis, core, data, fans, reports, risk, greetings, qq_target, net, admin, memes  # noqa: E402
 
 app = FastAPI(
     title=f"{APP_NAME} API",
@@ -47,6 +47,12 @@ async def _startup():
     from .cloud_seed import restore
     restore()
     init_db()
+    # 开机随项目自动加载共享表情素材，并自检损坏/缺失/重复（重复只提示不删）
+    from app.services import meme_pool
+    try:
+        meme_pool.startup_check()
+    except Exception as exc:  # 素材加载失败绝不影响主程序启动
+        print(f'[shared_memes] 启动加载暂缓：{exc}')
     if os.environ.get('ZHIYAN_WEB_ONLY') == '1':
         return
     from app.services import companion
@@ -89,6 +95,7 @@ app.include_router(qq_target.router, prefix="/api", tags=["当前QQ群"])
 app.include_router(risk.router, prefix="/api", tags=["违规排查"])
 app.include_router(reports.router, prefix="/api", tags=["报告"])
 app.include_router(admin.router, prefix="/api", tags=["管理功能"])
+app.include_router(memes.router, prefix="/api", tags=["共享表情池"])
 if sys.platform == "win32" and os.environ.get("ZHIYAN_WEB_ONLY") != "1":
     from .routers import wechat
 
@@ -131,6 +138,17 @@ def whale_reply_page():
     page = PROJECT_DIR / "frontend" / "whale-reply.html"
     if not page.is_file():
         return JSONResponse({"error": "接话页面缺失。"}, status_code=404)
+    return FileResponse(str(page), media_type="text/html")
+
+
+@app.get("/meme-admin")
+def meme_admin_page():
+    """共享表情池管理页：分类浏览、上传校验、标签持久化、开关概率、预览匹配（不发群）。"""
+    from fastapi.responses import FileResponse
+
+    page = PROJECT_DIR / "frontend" / "shared-memes.html"
+    if not page.is_file():
+        return JSONResponse({"error": "表情池管理页缺失。"}, status_code=404)
     return FileResponse(str(page), media_type="text/html")
 
 

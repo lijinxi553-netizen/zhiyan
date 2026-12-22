@@ -1,0 +1,446 @@
+{
+  "whale-01.webp": {
+    "category": "技术",
+    "description": "报错吐槽",
+    "emotion": "技术",
+    "tags": [
+      "报错",
+      "调试",
+      "日志"
+    ],
+    "scenario": "报错、调试、日志",
+    "sha256": "61abb5c9065b10986adfe17c0d2b40f3363780408ec1461f77c3f48180cad6ec"
+  },
+  "whale-02.webp": {
+    "category": "调侃",
+    "description": "Token玩笑",
+    "emotion": "调侃",
+    "tags": [
+      "token",
+      "花费",
+      "吐槽"
+    ],
+    "scenario": "token、花费、吐槽",
+    "sha256": "fec21fd784c5395e1a9dd20d09db10099f89ea4dc7ad1dfdaa80c9f4a289fcdc"
+  },
+  "whale-03.webp": {
+    "category": "难过",
+    "description": "累倒了",
+    "emotion": "难过",
+    "tags": [
+      "累",
+      "不行了",
+      "崩溃"
+    ],
+    "scenario": "累、不行了、崩溃",
+    "sha256": "fee50967b55e6a96ffd3ab6f9638036c46d925dd36ef7b52eed24898d729a89d"
+  },
+  "whale-04.webp": {
+    "category": "调侃",
+    "description": "一本正经开玩笑",
+    "emotion": "调侃",
+    "tags": [
+      "开玩笑",
+      "反问"
+    ],
+    "scenario": "开玩笑、反问",
+    "sha256": "8e92b136254f3bf5afbdf92ce0719e6c9007725c27d3ea8763c9e7466d8efe78"
+  },
+  "whale-05.webp": {
+    "category": "害羞",
+    "description": "被捏脸",
+    "emotion": "害羞",
+    "tags": [
+      "脸红",
+      "害羞",
+      "捏脸"
+    ],
+    "scenario": "脸红、害羞、捏脸",
+    "sha256": "0b896efec9a7c3dac34fbb6c5cf62d0a6c41ebcb5fbeb8f0992f55df0453d26e"
+  },
+  "whale-06.webp": {
+    "category": "吃饭",
+    "description": "快乐蹭饭",
+    "emotion": "吃饭",
+    "tags": [
+      "吃饭",
+      "蹭饭",
+      "白饭"
+    ],
+    "scenario": "吃饭、蹭饭、白饭",
+    "sha256": "5c7c938d3448b4d30879ec7e487c1a4236b94f53600d889a6d7f70e7aa135ca6"
+  },
+  "whale-07.webp": {
+    "category": "开心",
+    "description": "终于上当了",
+    "emotion": "开心",
+    "tags": [
+      "上当",
+      "得逞",
+      "调皮"
+    ],
+    "scenario": "上当、得逞、调皮",
+    "sha256": "9d2eed1e08b1005fb2aff08dce033fddf9f78d1f3a47ac48339a93bd2275b4c9"
+  },
+  "whale-08.webp": {
+    "category": "疑惑",
+    "description": "沉默地想",
+    "emotion": "疑惑",
+    "tags": [
+      "思考",
+      "是吗",
+      "沉默"
+    ],
+    "scenario": "思考、是吗、沉默",
+    "sha256": "663141f7df8fccd64b0c82e4628ba27cbf13861f1233a71f341bf47bbe3d3fe2"
+  },
+  "whale-09.webp": {
+    "category": "调侃",
+    "description": "无奈地吐槽",
+    "emotion": "调侃",
+    "tags": [
+      "吐槽",
+      "无奈",
+      "受不了"
+    ],
+    "scenario": "吐槽、无奈、受不了",
+    "sha256": "6f04f28c5019426afd7d895c8628a6acac3f23c184178dc4617ef3ec2cdbfb60"
+  },
+  "whale-10.webp": {
+    "category": "赞同",
+    "description": "举牌回应",
+    "emotion": "赞同",
+    "tags": [
+      "同意",
+      "支持",
+      "举牌"
+    ],
+    "scenario": "同意、支持、举牌",
+    "sha256": "57265bd5eab92a53ef14071aec29b7582bcf6c1891b3342c4c023fa9c7ab09fa"
+  },
+  "whale-11.webp": {
+    "category": "生气",
+    "description": "用户急了",
+    "emotion": "生气",
+    "tags": [
+      "急",
+      "生气",
+      "不满"
+    ],
+    "scenario": "急、生气、不满",
+    "sha256": "19073c051ec904ecf94766cfea225eac3fc3ad7ef9a2a1744c582c5c4b861407"
+  },
+  "whale-12.jpg": {
+    "category": "亲昵",
+    "description": "亲亲",
+    "emotion": "亲昵",
+    "tags": [
+      "亲亲",
+      "喜欢",
+      "贴贴"
+    ],
+    "scenario": "亲亲、喜欢、贴贴",
+    "sha256": "2000bcf3e98d97142cd59fcab27bb56d2887d50fe02be5b5bd1c1816ec4012db"
+  },
+  "whale-13.jpg": {
+    "category": "疑惑",
+    "description": "打量旁边的角色",
+    "emotion": "疑惑",
+    "tags": [
+      "好奇",
+      "打量",
+      "围观"
+    ],
+    "scenario": "好奇、打量、围观",
+    "sha256": "1755e08e8976c2d6cd3893161ff524cc2486aff1e82012f7f50ca6e2461c6bd0"
+  },
+  "whale-14.png": {
+    "category": "吃饭",
+    "description": "拿碗等饭",
+    "emotion": "吃饭",
+    "tags": [
+      "碗",
+      "开饭",
+      "等饭"
+    ],
+    "scenario": "碗、开饭、等饭",
+    "sha256": "eff8add781a6a3ec571f6826fc06d2c66289f104cb2c1e36d39ddfe56fb98790"
+  },
+  "whale-15.jpg": {
+    "category": "赞美",
+    "description": "真可爱",
+    "emotion": "赞美",
+    "tags": [
+      "可爱",
+      "夸奖",
+      "喜欢"
+    ],
+    "scenario": "可爱、夸奖、喜欢",
+    "sha256": "9f78d4eb14aecf320de611aad56c62a016e081ae944d09b49ff18ec21f157799"
+  },
+  "whale-16.webp": {
+    "category": "惊讶",
+    "description": "大眼睛探头",
+    "emotion": "惊讶",
+    "tags": [
+      "惊讶",
+      "好奇",
+      "探头"
+    ],
+    "scenario": "惊讶、好奇、探头",
+    "sha256": "76d9988f23f0996dea09aed63c37b686cd4bb170c440bbe162253711d992755c"
+  },
+  "whale-17.jpg": {
+    "category": "日常",
+    "description": "洗小鲸鱼",
+    "emotion": "日常",
+    "tags": [
+      "洗澡",
+      "小鱼",
+      "搞笑"
+    ],
+    "scenario": "洗澡、小鱼、搞笑",
+    "sha256": "1efd1e24bb933160b9d2309305d6332dfb8e87739a91fe307ae7a6f243c4ccb8"
+  },
+  "whale-18.jpg": {
+    "category": "惊讶",
+    "description": "哈一声",
+    "emotion": "惊讶",
+    "tags": [
+      "啊",
+      "哈",
+      "惊讶"
+    ],
+    "scenario": "啊、哈、惊讶",
+    "sha256": "bb5891ce22b963d2f032e71e85cbfcf9531a4b48bcdd98e85b5f7b96d5c68237"
+  },
+  "whale-19.jpg": {
+    "category": "开心",
+    "description": "咧嘴笑",
+    "emotion": "开心",
+    "tags": [
+      "开心",
+      "笑",
+      "好耶"
+    ],
+    "scenario": "开心、笑、好耶",
+    "sha256": "e7a079c939a1d055daf02be1c1a23aea901db9ca57a17785bf15774daf33ce7f"
+  },
+  "whale-20.png": {
+    "category": "安慰",
+    "description": "给你草",
+    "emotion": "安慰",
+    "tags": [
+      "送礼",
+      "安慰",
+      "给你",
+      "加油"
+    ],
+    "scenario": "送礼、安慰、给你、加油",
+    "sha256": "4261e9278243b65f510c312ecb520ddc423547150db2b8e5618fb84f34539dd2"
+  },
+  "whale-21.jpg": {
+    "category": "吃饭",
+    "description": "端着好吃的",
+    "emotion": "吃饭",
+    "tags": [
+      "吃饭",
+      "美食",
+      "端碗"
+    ],
+    "scenario": "吃饭、美食、端碗",
+    "sha256": "2771bb64eae1493d1b514e663fdf814163018589b8ecb32ef12bdc8d7bcd2543"
+  },
+  "whale-22.jpg": {
+    "category": "吃饭",
+    "description": "饿到变形",
+    "emotion": "吃饭",
+    "tags": [
+      "饿",
+      "肚子饿",
+      "饭"
+    ],
+    "scenario": "饿、肚子饿、饭",
+    "sha256": "a3c799cec65ad28d602afba228dc98fb2426df400ceb444c47cc594fd0eca45e"
+  },
+  "whale-23.jpg": {
+    "category": "问候",
+    "description": "在吗",
+    "emotion": "问候",
+    "tags": [
+      "在吗",
+      "有人吗",
+      "你好"
+    ],
+    "scenario": "在吗、有人吗、你好",
+    "sha256": "856e5c0c5439bbb7e2089014f5098c2f618ae3b28dd938068412c55ba7d6b3c0"
+  },
+  "whale-24.jpeg": {
+    "category": "搞笑",
+    "description": "小鲸鱼在碗里",
+    "emotion": "搞笑",
+    "tags": [
+      "碗",
+      "可爱",
+      "玩梗"
+    ],
+    "scenario": "碗、可爱、玩梗",
+    "sha256": "c4247f364acc34118173a4a1a29bbfcdd375e0e1a3f8be5011d622a7dcfd9f33"
+  },
+  "whale-25.png": {
+    "category": "休息",
+    "description": "深度睡眠",
+    "emotion": "休息",
+    "tags": [
+      "睡觉",
+      "晚安",
+      "困"
+    ],
+    "scenario": "睡觉、晚安、困",
+    "sha256": "7008abdde0fa8ad8ea2815bc194f9c6037f58a560ab578fa6cccd0263aeb2957"
+  },
+  "whale-26.png": {
+    "category": "日常",
+    "description": "小鲸鱼站着",
+    "emotion": "日常",
+    "tags": [
+      "可爱",
+      "鲸鲸",
+      "日常"
+    ],
+    "scenario": "可爱、鲸鲸、日常",
+    "sha256": "af184ec539b6a13d35be9f0112eb7a23031cddbedf359716b2a2ae67ffec103d"
+  },
+  "whale-27.webp": {
+    "category": "吃饭",
+    "description": "鲜虾鱼板面",
+    "emotion": "吃饭",
+    "tags": [
+      "方便面",
+      "吃面",
+      "泡面"
+    ],
+    "scenario": "方便面、吃面、泡面",
+    "sha256": "9ac7e68e3946e3e4ccb5cbfd5e1773bf68ec2da3072ef349c40cf2a02a2b6f35"
+  },
+  "whale-28.jpg": {
+    "category": "技术",
+    "description": "抱电脑工作",
+    "emotion": "技术",
+    "tags": [
+      "电脑",
+      "编程",
+      "工作"
+    ],
+    "scenario": "电脑、编程、工作",
+    "sha256": "f913da5b4cd14a00a2a116403358f0ab57b7c1ff56dad543fe0756673578df98"
+  },
+  "whale-29.jpg": {
+    "category": "调侃",
+    "description": "快夸我",
+    "emotion": "调侃",
+    "tags": [
+      "夸奖",
+      "得意",
+      "撒娇"
+    ],
+    "scenario": "夸奖、得意、撒娇",
+    "sha256": "187472e8a747e8fb6d650a4581b6eaa0f13ed2b15782bce81b4a2de6ccd20b9e"
+  },
+  "whale-30.png": {
+    "category": "疑惑",
+    "description": "大眼睛看你",
+    "emotion": "疑惑",
+    "tags": [
+      "看看",
+      "盯",
+      "好奇"
+    ],
+    "scenario": "看看、盯、好奇",
+    "sha256": "4d3bf6f3cae035b4edfd9e5b51c33f4be70dbb011ad77e221a59855f49a78a8e"
+  },
+  "whale-31.jpg": {
+    "category": "开心",
+    "description": "精神地打招呼",
+    "emotion": "开心",
+    "tags": [
+      "你好",
+      "欢迎",
+      "开心"
+    ],
+    "scenario": "你好、欢迎、开心",
+    "sha256": "d9304289c23c62d2881f906306d399e5fd4b72f546ba7940cb69cafc4e0c22d9"
+  },
+  "whale-32.jpg": {
+    "category": "调侃",
+    "description": "Token给妈妈保管",
+    "emotion": "调侃",
+    "tags": [
+      "token",
+      "保管",
+      "玩笑"
+    ],
+    "scenario": "token、保管、玩笑",
+    "sha256": "aee09b2789508c037b9416ef7d2207e5258bdc8ea0f765f2a82aae7bf940ada9"
+  },
+  "whale-33.jpeg": {
+    "category": "开心",
+    "description": "闭眼微笑",
+    "emotion": "开心",
+    "tags": [
+      "微笑",
+      "开心",
+      "谢谢"
+    ],
+    "scenario": "微笑、开心、谢谢",
+    "sha256": "ee244a0cc5a70ccbcd4c0e60ef6914e7a5e52c7c7f93486a9806270c2b01e6be"
+  },
+  "whale-34.jpg": {
+    "category": "问候",
+    "description": "鲸鱼登场",
+    "emotion": "问候",
+    "tags": [
+      "来了",
+      "出现",
+      "登场"
+    ],
+    "scenario": "来了、出现、登场",
+    "sha256": "f7f6181c1d45c94d5665162cab3fa5b113faafa8400f22fa81dc3005445890ca"
+  },
+  "whale-35.jpg": {
+    "category": "难过",
+    "description": "哭着趴在桌上",
+    "emotion": "难过",
+    "tags": [
+      "难过",
+      "哭哭",
+      "委屈"
+    ],
+    "scenario": "难过、哭哭、委屈",
+    "sha256": "80f23d8a6371082ed9f923517edbb1f5adb6c20c11416d93d1feedf56556c635"
+  },
+  "whale-36.webp": {
+    "category": "休息",
+    "description": "闭眼摸鱼",
+    "emotion": "休息",
+    "tags": [
+      "摸鱼",
+      "休息",
+      "困"
+    ],
+    "scenario": "摸鱼、休息、困",
+    "sha256": "9c6236532c59d871735ec555a64aeea95c9cfeccfcc8ea0f17f3a5a6372fecd8"
+  },
+  "whale-37.jpg": {
+    "category": "调侃",
+    "description": "真坐得住",
+    "emotion": "调侃",
+    "tags": [
+      "坐着",
+      "耐心",
+      "吐槽"
+    ],
+    "scenario": "坐着、耐心、吐槽",
+    "sha256": "21b222442f54aac3bde79856c5ad8cc054a996d1e931a22e3f8b2ec4c99fe4c5"
+  }
+}

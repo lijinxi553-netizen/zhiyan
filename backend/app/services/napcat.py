@@ -283,9 +283,12 @@ def send_message(group_id: str, text: str, image: Path | None = None) -> dict:
     return {**result, 'text_sent': True, 'image_sent': False, 'delay_ms': 0}
 
 
-def send_reply(group_id: str, text: str, image: Path | None = None, can_continue=None) -> dict:
-    """先发文字，停 2~4 秒再单独发表情；一步失败不影响另一部分，也绝不重发已成功的文字。"""
-    delay = min(4.0, max(2.0, len(text or '') / 35)) if image else 0.0
+def send_reply(group_id: str, text: str, image: Path | None = None, can_continue=None, delay_ms: int | None = None) -> dict:
+    """先发文字，停指定间隔再单独发表情；一步失败不影响另一部分，也绝不重发已成功的文字。
+
+    delay_ms：指定文字成功后到发图的间隔（毫秒）；不传时沿用 2~4 秒的真人节奏。
+    """
+    delay = (delay_ms / 1000.0) if delay_ms is not None else (min(4.0, max(2.0, len(text or '') / 35)) if image else 0.0)
     try:
         result = send_text(group_id, text)
     except Exception as exc:

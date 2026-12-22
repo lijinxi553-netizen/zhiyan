@@ -143,7 +143,15 @@ def refresh_avatars():
 # ---------------- 表情包 ----------------
 def _meme_list() -> list[dict]:
     from ..services import media_library as media
-    return media.items()
+    from ..services import meme_pool
+
+    shared = [
+        {**item, 'caption': item.get('description', ''), 'mood': item['category'],
+         'source': '共享表情包'}
+        for item in meme_pool.items()
+    ]
+    names = {item['name'] for item in shared}
+    return shared + [item for item in media.items() if item['name'] not in names]
 
 
 @router.get('/fans/memes')
@@ -257,7 +265,11 @@ def memes_from_import(group_id:int,limit:int=20):
 @router.patch('/fans/memes/{name}')
 def meme_label(name:str,payload:MemeLabel):
     from ..services import media_library as media
-    try: return media.label(name,payload.caption,payload.mood,payload.auto_use)
+    from ..services import meme_pool
+    try:
+        if name in meme_pool.load_catalog():
+            return meme_pool.update_item(name, {'description': payload.caption, 'category': payload.mood})
+        return media.label(name,payload.caption,payload.mood,payload.auto_use)
     except ValueError as exc: raise HTTPException(400,str(exc))
 
 

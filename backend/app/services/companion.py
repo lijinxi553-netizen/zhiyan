@@ -159,12 +159,15 @@ def _reply_whale(text, context=None):
     visible=re.sub(r'\[(?:表情|配图)[:：][\s\S]*$', '', visible)
     answer = normalize(visible)
     if not answer: raise RuntimeError('模型这次没有返回内容，可稍后再试')
-    from .media_library import choose, identifier
-    image = choose(answer, user_text=text, mood=mood, query=visual_query)
-    image_name=identifier(image) if image else None
+    from .meme_pool import choose as pick_meme
+    image = None
+    try:
+        image = pick_meme(user_text=text, reply_text=answer, mood=mood)
+    except Exception:
+        image = None  # 选图失败绝不影响文字回复
     return {'text': answer, 'mode': 'llm', 'usage': res.get('usage', {}), 'style_samples': style['text_samples'],
-            'sticker': {'name':image_name,'url':'/api/fans/memes/'+image_name} if image else None,
-            'sticker_delay_ms':int(min(4.0,max(2.0,len(answer)/35))*1000) if image else 0}
+            'sticker': {'name': image['name'], 'url': image['url']} if image else None,
+            'sticker_delay_ms': 1000 if image else 0}
 
 
 def _search_query(text: str) -> str:
@@ -215,13 +218,16 @@ def _reply_zhiyan(text, context=None):
     answer = re.sub(r'\n{3,}', '\n\n', visible.strip())[:600]
     if not answer:
         raise RuntimeError('模型这次没有返回内容，可稍后再试')
-    from .media_library import choose, identifier
-    image = choose(answer, user_text=text, mood=mood)
-    image_name = identifier(image) if image else None
+    from .meme_pool import choose as pick_meme
+    image = None
+    try:
+        image = pick_meme(user_text=text, reply_text=answer, mood=mood)
+    except Exception:
+        image = None  # 选图失败绝不影响文字回复
     return {'text': answer, 'mode': 'llm', 'persona': 'zhiyan', 'used_web': bool(web),
             'usage': res.get('usage', {}),
-            'sticker': {'name': image_name, 'url': '/api/fans/memes/' + image_name} if image else None,
-            'sticker_delay_ms': int(min(4.0, max(2.0, len(answer) / 35)) * 1000) if image else 0}
+            'sticker': {'name': image['name'], 'url': image['url']} if image else None,
+            'sticker_delay_ms': 1000 if image else 0}
 
 
 def reply(text, context=None):
@@ -430,11 +436,16 @@ def _loop():
                     _state['status']='正在想怎么回复…'
                     result = reply(message['text'], [{'name':m['name'], 'text':m['text'][:200]} for m in messages[-12:]])
                     image = None
-                    # Only an explicitly tagged sticker is selected; never guess from a filename.
-                    from .media_library import path as meme_path
-                    image = meme_path(result['sticker']['name']) if result.get('sticker') else None
+                    # 只发共享表情池明确选出的图（37 张用户选图），绝不用旧图库兜底
+                    if result.get('sticker'):
+                        from .meme_pool import image_path as meme_path
+                        try:
+                            image = meme_path(result['sticker']['name'])
+                        except Exception:
+                            image = None  # 图没了不影响文字
                     if not can_send(group, self_id): break
-                    delivery=napcat.send_reply(group, result['text'], image, can_continue=lambda:can_send(group,self_id))
+                    # 文字成功后 1 秒另发一张；图片失败不影响文字（send_reply 内部已隔离）
+                    delivery=napcat.send_reply(group, result['text'], image, can_continue=lambda:can_send(group,self_id), delay_ms=1000)
                     _hourly.setdefault(group, []).append(time.time())
                     _state.update(last_error=delivery.get('text_error') or delivery.get('image_error',''))
                     if delivery.get('text_sent'):

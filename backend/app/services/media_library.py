@@ -28,6 +28,10 @@ _meta_cache = {'key':None,'value':{}}
 
 
 def path(name):
+    from . import meme_pool
+
+    if name in meme_pool.load_catalog():
+        return meme_pool.image_path(name)
     p = (ROOT / name).resolve()
     if p.parent != ROOT.resolve() or p.suffix.lower() not in ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp'):
         raise ValueError('无效的图片名称')
