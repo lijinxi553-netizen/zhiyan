@@ -418,6 +418,7 @@ def browse_messages(
     page: int = 1,
     size: int = 30,
     bot_view: str | None = None,
+    include_avatars: bool = False,
     db: Session = Depends(get_db),
 ):
     stmt = select(Message).where(Message.group_id == group_id)
@@ -462,11 +463,22 @@ def browse_messages(
     rows = db.scalars(
         stmt.order_by(Message.ts.desc()).offset((page - 1) * size).limit(size)
     ).all()
+    avatars = {}
+    member_ids = {row.member_id for row in rows if row.member_id is not None}
+    if include_avatars and member_ids:
+        from ..models import Member
+        from .fans import _avatar_for, _avatar_map
+
+        mapping = _avatar_map()
+        if mapping:
+            members = db.scalars(select(Member).where(Member.id.in_(member_ids)))
+            avatars = {member.id: _avatar_for(member, mapping) for member in members}
     return {
         "items": [
             {
                 "id": r.id,
                 "anon": r.anon_name,
+                **({"avatar": avatars.get(r.member_id, "")} if include_avatars else {}),
                 "ts": r.ts.strftime("%Y-%m-%d %H:%M"),
                 "content": r.content,
                 "msg_type": r.msg_type,
