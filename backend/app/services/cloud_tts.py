@@ -34,6 +34,13 @@ _ENROLL_CACHE = DATA_DIR / 'voice_enroll.json'
 SILICONFLOW_BASE = os.environ.get('ZHIYAN_TTS_SF_BASE', 'https://api.siliconflow.cn/v1')
 SILICONFLOW_MODEL = os.environ.get('ZHIYAN_TTS_SF_MODEL', 'FunAudioLLM/CosyVoice2-0.5B')
 
+# 项目定版音色：Lily（Zoe 定版标识 avocado_v2:Lily）。
+# 云端通道里 Lily = 用 Lily 参考音频克隆出的音色：enroll 时 customName 默认
+# 'lily'（见 enroll_siliconflow），合成时用克隆得到的 voice uri 调用上面的
+# 模型。tts.py 的默认音色标识与这里保持一致同为 avocado_v2:Lily。
+LILY_VOICE_ID = 'avocado_v2:Lily'
+LILY_CUSTOM_NAME = 'lily'
+
 
 def provider() -> str:
     return os.environ.get('ZHIYAN_TTS_PROVIDER', '').strip().lower() or ''
@@ -84,7 +91,7 @@ def _post_json(url: str, payload: dict, headers: dict, timeout: int = 60) -> dic
         return json.loads(resp.read().decode('utf-8'))
 
 
-def enroll_siliconflow(audio_path: str, ref_text: str = '', custom_name: str = 'lily') -> dict:
+def enroll_siliconflow(audio_path: str, ref_text: str = '', custom_name: str = LILY_CUSTOM_NAME) -> dict:
     """上传参考音频，克隆音色，返回音色 uri 并缓存。multipart/form-data 手写。"""
     key = api_key()
     if not key:

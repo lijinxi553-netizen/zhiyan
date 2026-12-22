@@ -19,15 +19,35 @@ from . import cloud_tts
 _CACHE_DIR = DATA_DIR / 'tts'
 _CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
-# 角色默认音色：知言=晓晓(温柔女声)，蓝鲸鲸=晓伊(甜美女声)
+# 角色默认音色：统一为 Zoe 定版的 Lily 音色（标识 avocado_v2:Lily）。
+# 说明：avocado_v2:Lily 是本项目约定的 Lily 音色标识，不是 edge-tts 的原生
+# 音色名，不能直接传给 edge-tts。实际合成优先级：
+#   1) 云端克隆音色（cloud_tts，Lily 参考音频克隆，见 clone_voice.py）；
+#   2) 云端未配置时降级 edge-tts，用 _EDGE_FALLBACK 里映射的合法音色，
+#      保证语音功能不因标识格式不兼容而整体失效。
+LILY_VOICE = 'avocado_v2:Lily'
 VOICES = {
-    'zhiyan': 'zh-CN-XiaoxiaoNeural',
-    'whale': 'zh-CN-XiaoyiNeural',
+    'zhiyan': LILY_VOICE,
+    'whale': LILY_VOICE,
 }
-_DEFAULT_VOICE = 'zh-CN-XiaoyiNeural'
+_DEFAULT_VOICE = LILY_VOICE
+
+# Lily 标识在 edge-tts 降级通道里对应的合法音色（甜美女声，最接近 Lily 听感）
+_EDGE_FALLBACK = {
+    LILY_VOICE: 'zh-CN-XiaoyiNeural',
+}
+
+
+def _edge_voice(voice: str | None) -> str:
+    """把项目音色标识翻译成 edge-tts 能识别的音色名。"""
+    if not voice:
+        return _EDGE_FALLBACK[LILY_VOICE]
+    return _EDGE_FALLBACK.get(voice, voice)
+
 
 # 可选音色（供设置页展示）
 VOICE_OPTIONS = {
+    LILY_VOICE: 'Lily · 定版音色（云端克隆，默认）',
     'zh-CN-YunxiNeural': '云希 · 青年男声',
     'zh-CN-XiaoxiaoNeural': '晓晓 · 温柔女声',
     'zh-CN-XiaoyiNeural': '晓伊 · 甜美女声',
@@ -116,8 +136,8 @@ def synthesize(text: str, persona: str = 'whale', voice: str | None = None) -> b
         except Exception:  # noqa: BLE001 - 降级到 edge-tts
             pass
 
-    # 2) 降级：edge-tts 固定音色
-    voice = voice or VOICES.get(persona, _DEFAULT_VOICE)
+    # 2) 降级：edge-tts 固定音色（Lily 标识先翻译成合法 edge 音色名）
+    voice = _edge_voice(voice or VOICES.get(persona, _DEFAULT_VOICE))
     key = f'{voice}|{clean}'
     hit = _cache.get(key)
     if hit and now - hit[0] < _TTL:

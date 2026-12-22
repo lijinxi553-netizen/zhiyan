@@ -71,8 +71,8 @@ VOICE_DEFAULTS = {
     'zhiyan_on': False,      # 知言：语音回复开 / 关（关=纯文字）
     'whale_on': False,       # 蓝鲸鲸：语音回复开 / 关（关=纯文字）
     'mode': 'manual',        # auto=每条回复都发语音；manual=仅口令触发
-    'zhiyan_voice': 'zh-CN-XiaoxiaoNeural',   # 知言音色（晓晓，温柔女声）
-    'whale_voice': 'zh-CN-XiaoyiNeural',      # 蓝鲸鲸音色（晓伊，甜美女声）
+    'zhiyan_voice': 'avocado_v2:Lily',   # 知言音色：Lily（Zoe 定版，云端克隆优先，见 tts.py）
+    'whale_voice': 'avocado_v2:Lily',    # 蓝鲸鲸音色：Lily（与知言共用同一定版音色）
 }
 # 手动触发口令：消息里出现这些词，本次回复就带语音
 _VOICE_CUES = ('语音回复', '发语音', '用语音', '语音说', '念给我听', '说给我听', '念出来', '读出来', '语音回答')
