@@ -27,8 +27,9 @@ app = FastAPI(
     title=f"{APP_NAME} API",
     description=f"{APP_SUBTITLE}\n\n{APP_SLOGAN}",
     version=VERSION,
-    docs_url="/api/docs",
-    openapi_url="/api/openapi.json",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 
 app.add_middleware(
@@ -115,8 +116,7 @@ def root():
             "subtitle": APP_SUBTITLE,
             "slogan": APP_SLOGAN,
             "version": VERSION,
-            "docs": "/api/docs",
-            "frontend_hint": "前端开发地址：http://127.0.0.1:5173 ｜ 后端 API 文档：http://127.0.0.1:8000/api/docs",
+            "frontend_hint": "前端开发地址：http://127.0.0.1:5173",
         }
     )
 
