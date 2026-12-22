@@ -85,6 +85,23 @@ def _container():
     return data
 
 
+def mounted_file(destination: str, filename: str) -> Path | None:
+    if qq_native.enabled() or not shutil.which('docker'):
+        return None
+    try:
+        container = _container() or {}
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+        return None
+    for mount in container.get('Mounts', []):
+        if mount.get('Type') == 'bind' and mount.get('Destination') == destination:
+            source = Path(mount.get('Source') or '')
+            if source.is_absolute():
+                path = source / filename
+                if path.is_file():
+                    return path
+    return None
+
+
 def state() -> dict:
     return {'mode': 'native' if qq_native.enabled() else 'docker', 'pending': _busy, 'message': _error,
             'login_url': f'http://127.0.0.1:{qq_native.WEBUI_PORT if qq_native.enabled() else 6100}/webui/',

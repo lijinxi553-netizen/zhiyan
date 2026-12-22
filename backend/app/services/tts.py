@@ -109,6 +109,23 @@ def _mp3_to_silk(mp3: bytes) -> bytes:
     return out.getvalue()
 
 
+def preview_mp3(text: str, persona: str) -> bytes | None:
+    clean = _clean(text)
+    if not clean:
+        return None
+    if cloud_tts.configured():
+        try:
+            mp3 = cloud_tts.synthesize(clean)
+            if mp3:
+                return mp3
+        except Exception:
+            pass
+    try:
+        return asyncio.run(_edge_synth(clean, _edge_voice(VOICES.get(persona)))) or None
+    except Exception:
+        return None
+
+
 def synthesize(text: str, persona: str = 'whale', voice: str | None = None) -> bytes | None:
     """文本 → silk 音频字节；任何失败返回 None，调用方降级为纯文字。
 

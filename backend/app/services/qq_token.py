@@ -15,8 +15,14 @@ def _candidates() -> list[Path]:
         return [DATA_DIR / 'qce-runtime' / 'data' / 'security.json']
     home = Path(os.environ.get("USERPROFILE") or Path.home())
     appdata = Path(os.environ.get("APPDATA") or home / "AppData/Roaming")
+    local = DATA_DIR / 'qce-runtime' / 'data' / 'security.json'
+    mounted = None
+    if not local.is_file():
+        from .qq_exporter_runtime import mounted_file
+
+        mounted = mounted_file('/app/.qq-chat-exporter', 'security.json')
     return [
-        DATA_DIR / 'qce-runtime' / 'data' / 'security.json',
+        mounted or local,
         home / ".qq-chat-exporter" / "security.json",
         INSTALL_DIR / "config" / "security.json",
         INSTALL_DIR / "NapCat-QCE-Windows-x64" / "config" / "security.json",

@@ -522,15 +522,15 @@ def companion_voice_save(payload: VoiceSettings):
 
 @router.post('/companion/voice-test')
 def companion_voice_test(payload: dict):
-    """试听：把一段文本合成 silk，返回 base64 供前端 <audio> 播放（不落库不发群）。"""
+    """试听：把一段文本合成 mp3，返回 base64 供前端 <audio> 播放（不落库不发群）。"""
     from ..services import tts
     import base64
     text = str(payload.get('text') or '你好呀，我是知言，很高兴认识你。')[:200]
     persona = payload.get('persona') if payload.get('persona') in ('whale', 'zhiyan') else 'zhiyan'
-    silk = tts.synthesize(text, persona=persona)
-    if not silk:
+    mp3 = tts.preview_mp3(text, persona=persona)
+    if not mp3:
         raise HTTPException(400, '语音合成失败，请检查网络或依赖')
-    return {'audio': base64.b64encode(silk).decode(), 'format': 'silk', 'persona': persona}
+    return {'audio': base64.b64encode(mp3).decode(), 'format': 'mp3', 'persona': persona}
 
 
 @router.post('/companion/style/refresh')

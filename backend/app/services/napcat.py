@@ -42,7 +42,12 @@ except (OSError, ValueError): pass
 
 def _token() -> str:
     try:
-        cfg = json.loads(WEBUI_CFG.read_text(encoding="utf-8-sig"))
+        config = WEBUI_CFG
+        if not config.is_file() and not qq_native.enabled():
+            from .qq_exporter_runtime import mounted_file
+
+            config = mounted_file('/app/napcat/config', 'webui.json') or config
+        cfg = json.loads(config.read_text(encoding="utf-8-sig"))
         return str(cfg.get("token") or "")
     except Exception:
         return ""

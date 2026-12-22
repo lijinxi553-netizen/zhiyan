@@ -189,7 +189,7 @@
           body: JSON.stringify({ persona: persona, text: persona === "whale" ? "哼哼，本鲸鱼来啦，今天也要开心呀。" : "你好呀，我是知言，很高兴认识你。" })
         }).then(function (r) { if (!r.ok) throw new Error("试听失败"); return r.json(); })
           .then(function (d) {
-            var audio = new Audio("data:audio/silk;base64," + d.audio);
+            var audio = new Audio("data:audio/mpeg;base64," + d.audio);
             audio.play().catch(function () { status("浏览器不支持直接播放 silk，可到群里听实际效果"); });
             status("正在播放" + (persona === "whale" ? "蓝鲸鲸" : "知言") + "音色");
           })
