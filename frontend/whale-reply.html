@@ -21,7 +21,7 @@ select{flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--line);bord
 .banner.warn{background:#fff3cd;color:#8a5a00;border:1px solid #ffe08a}
 .banner.ok{background:#e1f5ee;color:#0f6e56;border:1px solid #b7e4d4}
 .personas{display:flex;gap:8px;margin-bottom:14px}
-.personas button{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#f2f7fd;
+.personas button{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#f2f7fd;
 color:#3b6394;font:600 13px/1.2 inherit;cursor:pointer;transition:.15s}
 .personas button:hover{border-color:#8ab6e0;background:var(--blue-soft)}
 .personas button.on{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 4px 12px rgba(43,108,176,.3)}
@@ -29,13 +29,28 @@ color:#3b6394;font:600 13px/1.2 inherit;cursor:pointer;transition:.15s}
 .msg .body{flex:1;min-width:0}
 .msg .who{font-size:12px;color:var(--blue);font-weight:600}
 .msg .txt{white-space:pre-wrap;word-break:break-word;margin-top:2px}
-.msg .ts{font-size:11px;color:#94a6bd;margin-top:2px}
+.msg .ts{font-size:11px;color:#94a6bd;margin-top:2px;font-weight:400}
+.bot-tag{display:inline-block;margin-left:5px;font-size:10.5px;font-weight:600;color:#3b6394;background:#eef5fc;
+border:1px solid var(--line);border-radius:6px;padding:0 5px;vertical-align:1px}
 button.ask{padding:7px 13px;border:0;border-radius:10px;background:var(--blue);color:#fff;font:inherit;font-size:12px;cursor:pointer;flex:none;white-space:nowrap}
 button.ask:disabled{opacity:.5;cursor:wait}
-.personas button{flex:1;min-width:0}
-.reply{margin:6px 0 0 0;padding:10px 12px;border-radius:12px;background:var(--blue-soft);border:1px dashed var(--line);white-space:pre-wrap}
+.reply{margin:8px 0 0 0;padding:10px 12px;border-radius:12px;background:var(--blue-soft);border:1px dashed var(--line);white-space:pre-wrap}
+.reply.whale{background:#eaf8f2;border-color:#b7e4d4}
+.reply.zhiyan{background:var(--blue-soft);border-color:var(--line)}
+.reply.err{background:#fff3cd;border-color:#ffe08a;color:#8a5a00}
+.askbar{margin-top:9px;padding-top:9px;border-top:1px dashed rgba(43,108,176,.25);display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+font:600 12.5px/1.4 inherit;color:#3b6394}
+.askbar .hint{flex:1;min-width:140px}
+button.primary{padding:7px 14px;border:0;border-radius:10px;background:var(--mint);color:#fff;font:600 12.5px/1.2 inherit;cursor:pointer;white-space:nowrap}
+button.primary:hover{background:#178764}
+button.ghost{padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#3b6394;font:600 12.5px/1.2 inherit;cursor:pointer;white-space:nowrap}
+button.ghost:hover{background:#f2f7fd}
+button.primary:disabled,button.ghost:disabled{opacity:.5;cursor:wait}
 .empty{color:#94a6bd;text-align:center;padding:22px}
 .tip{font-size:11.5px;color:#3b6394;margin-top:10px;line-height:1.7}
+.toast{position:fixed;right:20px;bottom:20px;z-index:99;background:#2b6cb0;color:#fff;padding:10px 16px;border-radius:10px;
+font-size:13px;box-shadow:0 8px 22px rgba(43,108,176,.35);opacity:0;transform:translateY(6px);transition:.22s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
 a{color:var(--blue)}
 </style>
 </head>
@@ -43,7 +58,7 @@ a{color:var(--blue)}
 <div class="wrap">
   <h1>💬 消息接话 <small>对导入的聊天记录让鲸鲸或知言接一句</small></h1>
   <a href="/meme-admin">共享表情包管理</a>
-  <p class="sub">选中一条消息 → 选好接话角色 → 回复会写回该群，在工作台「历史消息」里也能看到。</p>
+  <p class="sub">选中一条消息 → 选好接话角色 → 会先给你预览，确认后再回复到群里；蓝鲸鲸和知言的接话互不同步。</p>
 
   <div id="configBanner"></div>
 
@@ -65,6 +80,7 @@ a{color:var(--blue)}
     <div id="msgList" class="empty">先选择一个群</div>
   </div>
 </div>
+<div class="toast" id="toast"></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -79,10 +95,82 @@ const qs = new URLSearchParams(location.search).get('persona');
 let persona = (qs === 'zhiyan' || qs === 'whale') ? qs : (localStorage.getItem(KEY) || 'whale');
 if(persona !== 'zhiyan') persona = 'whale';
 
+// 每条消息、每个角色的接话各自单独存：key = `${mid}|${persona}`
+// 蓝鲸鲸的接话不会出现在知言模式下，知言的也不会出现在蓝鲸鲸模式下。
+const replies = {};
+const busy = {};
+
 function label(){
   return persona === 'zhiyan'
-    ? {ask:'让知言接话', doing:'知言搜索思考中…', again:'再接一次', prefix:'🔍 ', tip:'知言会先联网查资料再回答，回答更像豆包式助手；用它接话会生成更有时效性的回复。'}
-    : {ask:'让鲸鲸接话', doing:'鲸鲸思考中…', again:'再接一次', prefix:'🐳 ', tip:'蓝鲸鲸保持原版温柔口吻，会先回应这条消息的具体内容。'};
+    ? {ask:'让知言接话', doing:'知言搜索思考中…', again:'让知言再接一次', prefix:'🔍 ', tip:'知言会先联网查资料再回答，回答更像豆包式助手；接话前会先预览，由你决定要不要回复到群里。'}
+    : {ask:'让鲸鲸接话', doing:'鲸鲸思考中…', again:'让鲸鲸再接一次', prefix:'🐳 ', tip:'蓝鲸鲸保持原版温柔口吻，会先回应这条消息的具体内容；接话前会先预览，由你决定要不要回复到群里。'};
+}
+
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+function isBotName(name){
+  return name === '知言' || name === '蓝鲸鲸' || name === '鲸鲸';
+}
+
+function paintButtons(){
+  const L = label();
+  document.querySelectorAll('#msgList .ask[data-mid]').forEach(b=>{
+    const mid = Number(b.dataset.mid);
+    const key = mid + '|' + persona;
+    if(busy[key]){ b.disabled = true; b.textContent = L.doing; }
+    else { b.disabled = false; b.textContent = replies[key] ? L.again : L.ask; }
+  });
+}
+
+function renderReplies(){
+  document.querySelectorAll('#msgList .msg').forEach(el=>{
+    const mid = Number(el.dataset.id);
+    const slot = el.querySelector('.reply-slot');
+    if(!slot) return;
+    slot.innerHTML = '';
+    const r = replies[mid + '|' + persona];
+    if(!r) return;
+    const box = document.createElement('div');
+    box.className = 'reply ' + (persona === 'zhiyan' ? 'zhiyan' : 'whale') + (r.error ? ' err' : '');
+    if(r.error){
+      box.textContent = '⚠️ ' + r.error;
+      slot.appendChild(box);
+      return;
+    }
+    const prefix = persona === 'zhiyan' ? '🔍 ' : '🐳 ';
+    const webNote = (persona === 'zhiyan' && r.usedWeb) ? '（已联网搜索）' : '';
+    const viaNote = r.via === 'voice' ? '🔊语音' : (r.via === 'text' ? '📄文字' : '');
+    const suffix = r.status === 'saved'
+      ? (r.delivered
+        ? '\n（已发' + viaNote + '到QQ群' + (r.qqGroup ? ' ' + r.qqGroup : '') + ' · ' + (r.savedName || '') + (r.savedTs ? ' ' + r.savedTs : '') + '）'
+        : '\n（已保存到群历史，但未发到QQ群' + (r.deliveryError ? '：' + r.deliveryError : '') + '）')
+      : (r.status === 'cancelled' ? '\n（已取消，未回复到群里）' : '');
+    const main = document.createElement('div');
+    main.textContent = prefix + r.text + webNote + suffix;
+    box.appendChild(main);
+
+    if(r.status === 'preview'){
+      const bar = document.createElement('div');
+      bar.className = 'askbar';
+      const hint = document.createElement('span');
+      hint.className = 'hint';
+      hint.textContent = '👀 预览好了，要把这条回复到群里吗？';
+      const yes = document.createElement('button');
+      yes.type = 'button'; yes.className = 'primary'; yes.textContent = '✅ 回复到群里';
+      const no = document.createElement('button');
+      no.type = 'button'; no.className = 'ghost'; no.textContent = '❌ 不回复';
+      yes.addEventListener('click', ()=>confirmReply(mid, yes, no));
+      no.addEventListener('click', ()=>cancelReply(mid));
+      bar.append(hint, yes, no);
+      box.appendChild(bar);
+    }
+    slot.appendChild(box);
+  });
 }
 
 function paintPersona(){
@@ -90,16 +178,18 @@ function paintPersona(){
     b.classList.toggle('on', b.getAttribute('data-persona') === persona);
   });
   $('modeTip').textContent = label().tip;
-  document.querySelectorAll('#msgList .ask[data-mid]').forEach(b=>{
-    if(!b.disabled) b.textContent = label().ask;
-  });
+  paintButtons();
+  renderReplies();
 }
 
 document.querySelectorAll('#personaBar button[data-persona]').forEach(b=>{
   b.addEventListener('click', ()=>{
-    persona = b.getAttribute('data-persona');
+    const next = b.getAttribute('data-persona');
+    if(next === persona) return;
+    persona = next;
     localStorage.setItem(KEY, persona);
     paintPersona();
+    loadMessages();   // 重新按角色拉消息：只显示本 AI 的接话，不显示另一个 AI 的
   });
 });
 
@@ -126,50 +216,108 @@ async function loadGroups(){
 
 async function loadMessages(){
   const gid = $('groupSel').value;
-  if(!gid){ $('msgList').innerHTML='<div class="empty">先选择一个群</div>'; return; }
-  $('msgList').innerHTML='<div class="empty">加载中…</div>';
+  if(!gid){ $('msgList').className='empty'; $('msgList').innerHTML='先选择一个群'; return; }
+  $('msgList').className='empty';
+  $('msgList').innerHTML='加载中…';
+  const view = persona;
   try{
-    const d = await api(`/groups/${gid}/messages?size=20`);
+    const d = await api(`/groups/${gid}/messages?size=20&bot_view=${view}`);
+    if(persona !== view) return;  // 加载期间切换了角色，丢弃过期结果
     const items = d.items || [];
-    if(!items.length){ $('msgList').innerHTML='<div class="empty">该群还没有消息</div>'; return; }
-    $('msgList').className='';
-    $('msgList').innerHTML = items.map(m=>`
-      <div class="msg" data-id="${m.id}">
-        <div class="body">
-          <div class="who">${m.anon} <span class="ts">${m.ts}</span></div>
-          <div class="txt"></div>
-          <div class="reply-slot"></div>
-        </div>
-        <button class="ask" data-mid="${m.id}" onclick="askBot(${m.id}, this)">${label().ask}</button>
-      </div>`).join('');
-    // 用 textContent 安全填充消息正文
-    items.forEach((m,i)=>{ $('msgList').querySelectorAll('.txt')[i].textContent = m.content; });
-  }catch(e){ $('msgList').innerHTML=`<div class="empty">加载失败：${e.message}</div>`; }
+    if(!items.length){ $('msgList').innerHTML='该群还没有消息'; return; }
+    const list = $('msgList');
+    list.className = '';
+    list.innerHTML = '';
+    items.forEach(m=>{
+      const bot = isBotName(m.anon);
+      const el = document.createElement('div');
+      el.className = 'msg'; el.dataset.id = m.id;
+      const body = document.createElement('div'); body.className = 'body';
+      const who = document.createElement('div'); who.className = 'who';
+      who.textContent = m.anon + ' ';
+      const ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = m.ts;
+      who.appendChild(ts);
+      if(bot){
+        const tag = document.createElement('span'); tag.className = 'bot-tag'; tag.textContent = 'AI 接话';
+        who.appendChild(tag);
+      }
+      const txt = document.createElement('div'); txt.className = 'txt'; txt.textContent = m.content;
+      const slot = document.createElement('div'); slot.className = 'reply-slot';
+      body.append(who, txt, slot);
+      el.appendChild(body);
+      if(!bot){
+        const btn = document.createElement('button');
+        btn.className = 'ask'; btn.dataset.mid = m.id; btn.type = 'button';
+        btn.textContent = label().ask;
+        btn.addEventListener('click', ()=>askBot(m.id, btn));
+        el.appendChild(btn);
+      }
+      list.appendChild(el);
+    });
+    paintButtons();
+    renderReplies();
+  }catch(e){
+    $('msgList').className='empty';
+    $('msgList').innerHTML = `加载失败：${e.message}`;
+  }
 }
 
 async function askBot(mid, btn){
-  const gid = $('groupSel').value;
+  const gid = Number($('groupSel').value);
+  const p = persona;
+  const key = mid + '|' + p;
   const L = label();
-  btn.disabled=true; btn.textContent=L.doing;
-  const slot = btn.closest('.msg').querySelector('.reply-slot');
-  slot.innerHTML='';
+  busy[key] = true;
+  btn.disabled = true; btn.textContent = L.doing;
   try{
+    // save:false —— 只生成预览，不直接写入群历史
     const r = await api('/companion/reply-imported', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({group_id:Number(gid), message_id:mid, save:true, persona: persona})
+      body: JSON.stringify({group_id:gid, message_id:mid, save:false, persona:p})
     });
-    const box=document.createElement('div'); box.className='reply';
-    const webNote = (persona==='zhiyan' && r.used_web) ? '（已联网搜索）' : '';
-    box.textContent = L.prefix + r.text + webNote + (r.saved ? '\n（已写入该群历史消息）' : '');
-    slot.appendChild(box);
-    btn.textContent=L.again; btn.disabled=false;
+    replies[key] = {text:r.text||'', usedWeb:!!r.used_web, status:'preview', gid:gid, mid:mid};
   }catch(e){
-    const box=document.createElement('div'); box.className='reply';
-    box.style.background='#fff3cd'; box.style.color='#8a5a00';
-    box.textContent='⚠️ '+e.message;
-    slot.appendChild(box);
-    btn.textContent='重试'; btn.disabled=false;
+    replies[key] = {error:e.message || '接话失败'};
   }
+  delete busy[key];
+  paintButtons();
+  if(persona === p) renderReplies();
+}
+
+async function confirmReply(mid, yesBtn, noBtn){
+  const key = mid + '|' + persona;
+  const r = replies[key];
+  if(!r || r.status !== 'preview') return;
+  yesBtn.disabled = true; noBtn.disabled = true; yesBtn.textContent = '发送中…';
+  try{
+    const res = await api('/companion/reply-confirm', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({group_id:r.gid, text:r.text, persona:persona, message_id:mid})
+    });
+    const s = res.saved || {};
+    const dv = res.delivery || {};
+    r.status = 'saved'; r.savedName = s.name || ''; r.savedTs = s.ts || '';
+    r.delivered = !!res.delivered; r.qqGroup = dv.qq_group || ''; r.deliveryError = dv.error || '';
+    r.via = dv.via || '';
+    renderReplies(); paintButtons();
+    if(r.delivered){
+      const viaText = r.via === 'voice' ? '🔊 语音' : (r.via === 'text' ? '📄 文字' : '');
+      toast('✅ 已发' + viaText + '到QQ群' + (dv.qq_group ? ' ' + dv.qq_group : '') + (s.name ? '（' + s.name + '）' : ''));
+    }
+    else toast('⚠️ 已存到本地历史，但没发到QQ群：' + (dv.error || '未知原因'));
+  }catch(e){
+    yesBtn.disabled = false; noBtn.disabled = false; yesBtn.textContent = '✅ 回复到群里';
+    toast('⚠️ 回复失败：' + e.message);
+  }
+}
+
+function cancelReply(mid){
+  const key = mid + '|' + persona;
+  const r = replies[key];
+  if(!r || r.status !== 'preview') return;
+  r.status = 'cancelled';
+  renderReplies(); paintButtons();
+  toast('已取消，这条回复不会发到群里');
 }
 
 $('groupSel').addEventListener('change', loadMessages);

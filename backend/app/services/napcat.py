@@ -316,6 +316,17 @@ def send_sticker_only(group_id: str, image: Path) -> dict:
         raise ValueError('表情文件已不在')
     return send_image(group_id, image)
 
+
+def send_voice(group_id: str, silk: bytes) -> dict:
+    """发送一条语音消息（silk 格式，base64 内联）。"""
+    if not silk or not silk.startswith(b'\x02#!SIL'):
+        raise ValueError('语音数据不是有效的 silk 格式')
+    b64 = base64.b64encode(silk).decode()
+    return onebot("send_group_msg", {
+        "group_id": int(group_id),
+        "message": [{"type": "record", "data": {"file": "base64://" + b64}}],
+    }, timeout=90)
+
 def accounts() -> list[str]:
     if os.environ.get('ZHIYAN_WEB_ONLY') == '1': return []
     if qq_native.enabled():

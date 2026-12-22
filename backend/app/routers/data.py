@@ -417,10 +417,21 @@ def browse_messages(
     end: str | None = None,
     page: int = 1,
     size: int = 30,
+    bot_view: str | None = None,
     db: Session = Depends(get_db),
 ):
     stmt = select(Message).where(Message.group_id == group_id)
     count_stmt = select(func.count(Message.id)).where(Message.group_id == group_id)
+    if bot_view in ("whale", "zhiyan"):
+        # 接话页按角色隔离：只隐藏“另一个 AI”的接话，保留真人消息和本 AI 的回复
+        if bot_view == "zhiyan":
+            from ..services import companion
+            whale_name = (companion.settings().get("name") or "蓝鲸鲸").strip() or "蓝鲸鲸"
+            hidden = [n for n in {whale_name, "蓝鲸鲸", "鲸鲸"} if n]
+        else:
+            hidden = ["知言"]
+        stmt = stmt.where(Message.anon_name.notin_(hidden))
+        count_stmt = count_stmt.where(Message.anon_name.notin_(hidden))
     if q:
         like = f"%{q}%"
         stmt = stmt.where(Message.content.like(like))

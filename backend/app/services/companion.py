@@ -65,6 +65,60 @@ def set_persona(persona):
     return cfg
 
 
+# ---- 语音回复设置（独立存储，不影响 companion_settings）----
+VOICE_DEFAULTS = {
+    'enabled': False,        # 语音功能总开关
+    'zhiyan_on': False,      # 知言：语音回复开 / 关（关=纯文字）
+    'whale_on': False,       # 蓝鲸鲸：语音回复开 / 关（关=纯文字）
+    'mode': 'manual',        # auto=每条回复都发语音；manual=仅口令触发
+    'zhiyan_voice': 'zh-CN-XiaoxiaoNeural',   # 知言音色（晓晓，温柔女声）
+    'whale_voice': 'zh-CN-XiaoyiNeural',      # 蓝鲸鲸音色（晓伊，甜美女声）
+}
+# 手动触发口令：消息里出现这些词，本次回复就带语音
+_VOICE_CUES = ('语音回复', '发语音', '用语音', '语音说', '念给我听', '说给我听', '念出来', '读出来', '语音回答')
+
+
+def voice_settings():
+    """读取语音回复设置（独立 key，避免被旧的 companion_settings 覆盖）。"""
+    with SessionLocal() as db:
+        row = db.get(Setting, 'companion_voice_settings')
+        try: value = json.loads(row.value) if row else {}
+        except ValueError: value = {}
+    return {**VOICE_DEFAULTS, **value}
+
+
+def save_voice(value):
+    cfg = {**voice_settings(), **value}
+    cfg['mode'] = 'auto' if str(cfg.get('mode')) == 'auto' else 'manual'
+    for role in ('zhiyan_on', 'whale_on'):
+        cfg[role] = bool(cfg.get(role))
+    # enabled 是总开关：显式传入时联动两个角色
+    if 'enabled' in value:
+        cfg['enabled'] = bool(value.get('enabled'))
+        if cfg['enabled']:
+            cfg['zhiyan_on'] = True
+            cfg['whale_on'] = True
+        else:
+            cfg['zhiyan_on'] = False
+            cfg['whale_on'] = False
+    else:
+        # 按角色切换：任一个开则总开关自动开；两个都关则总开关关
+        cfg['enabled'] = bool(cfg.get('zhiyan_on') or cfg.get('whale_on'))
+    with SessionLocal() as db:
+        row = db.get(Setting, 'companion_voice_settings')
+        payload = json.dumps(cfg, ensure_ascii=False)
+        if row: row.value = payload
+        else: db.add(Setting(key='companion_voice_settings', value=payload))
+        db.commit()
+    return cfg
+
+
+def wants_voice(message_text: str) -> bool:
+    """本条消息是否要求语音回复（手动口令命中）。"""
+    text = str(message_text or '')
+    return any(cue in text for cue in _VOICE_CUES)
+
+
 def save(value):
     previous=settings()
     cfg = {**previous, **value}
@@ -173,6 +227,9 @@ def _reply_whale(text, context=None):
 def _search_query(text: str) -> str:
     """从群里的一句话提取搜索关键词：去掉称呼/语气词，保留核心问句。"""
     q = re.sub(r'@\S+|知言|蓝鲸鲸|鲸鲸|小鲸鱼', '', text or '')
+    # 语音口令只是触发指令，不该进入搜索词
+    for cue in _VOICE_CUES:
+        q = q.replace(cue, '')
     q = re.sub(r'^(请问|帮我|麻烦|那个|问一下|想问|咨询)[下下]?', '', q.strip())
     q = re.sub(r'[?？!！。，,]+$', '', q.strip())
     return q.strip()[:100]
@@ -235,6 +292,31 @@ def reply(text, context=None):
     if (settings().get('persona') or 'whale') == 'zhiyan':
         return _reply_zhiyan(text, context)
     return _reply_whale(text, context)
+
+
+def send_voice_reply(group_id: str, text: str, persona: str, user_text: str = '') -> dict:
+    """按语音设置决定是否发一条语音；返回 {sent, reason}。失败静默降级，不影响主流程。"""
+    try:
+        vs = voice_settings()
+        # 按角色独立开关：知言看 zhiyan_on，蓝鲸鲸看 whale_on
+        role_key = 'zhiyan_on' if persona == 'zhiyan' else 'whale_on'
+        if not vs.get(role_key):
+            return {'sent': False, 'reason': '该角色当前为纯文字模式'}
+        if not vs.get('enabled'):
+            return {'sent': False, 'reason': '语音功能未开启'}
+        if vs.get('mode') != 'auto' and not wants_voice(user_text):
+            return {'sent': False, 'reason': '手动模式且未命中语音口令'}
+        from . import tts
+        if not tts.available():
+            return {'sent': False, 'reason': '语音依赖未安装'}
+        voice = vs.get('zhiyan_voice') if persona == 'zhiyan' else vs.get('whale_voice')
+        silk = tts.synthesize(text, persona=persona, voice=voice)
+        if not silk:
+            return {'sent': False, 'reason': '语音合成失败，已发文字'}
+        napcat.send_voice(str(group_id), silk)
+        return {'sent': True, 'reason': ''}
+    except Exception as exc:  # noqa: BLE001 - 语音是增强项，绝不影响文字回复
+        return {'sent': False, 'reason': str(exc)[:120]}
 
 
 def _called(text, cfg):
@@ -444,12 +526,31 @@ def _loop():
                         except Exception:
                             image = None  # 图没了不影响文字
                     if not can_send(group, self_id): break
-                    # 文字成功后 1 秒另发一张；图片失败不影响文字（send_reply 内部已隔离）
-                    delivery=napcat.send_reply(group, result['text'], image, can_continue=lambda:can_send(group,self_id), delay_ms=1000)
-                    _hourly.setdefault(group, []).append(time.time())
-                    _state.update(last_error=delivery.get('text_error') or delivery.get('image_error',''))
-                    if delivery.get('text_sent'):
-                        _state['last_reply']=result['text']
+                    # 文字 / 语音二选一：该角色语音开启时只发一条语音，否则只发一条文字。
+                    # 语音合成失败时降级为文字，保证不丢回复。
+                    persona = 'zhiyan' if result.get('persona') == 'zhiyan' or (settings().get('persona') or 'whale') == 'zhiyan' else 'whale'
+                    vs = voice_settings()
+                    role_key = 'zhiyan_on' if persona == 'zhiyan' else 'whale_on'
+                    voice_on = bool(vs.get('enabled')) and bool(vs.get(role_key)) and (
+                        vs.get('mode') == 'auto' or wants_voice(message['text'])
+                    )
+                    sent_voice = False
+                    delivered = False
+                    if voice_on:
+                        voice_result = send_voice_reply(group, result['text'], persona, message['text'])
+                        sent_voice = bool(voice_result.get('sent'))
+                        if sent_voice:
+                            delivered = True
+                            _state.update(last_error='')
+                    if not delivered:
+                        # 文字模式，或语音合成失败降级：只发一条文字（含表情图）。
+                        # 文字成功后 1 秒另发一张表情图（远程 main 的真人节奏），图片失败不影响文字。
+                        delivery = napcat.send_reply(group, result['text'], image, can_continue=lambda:can_send(group,self_id), delay_ms=1000)
+                        delivered = bool(delivery.get('text_sent'))
+                        _state.update(last_error=delivery.get('text_error') or delivery.get('image_error',''))
+                    if delivered:
+                        _hourly.setdefault(group, []).append(time.time())
+                        _state['last_reply'] = result['text'] + ('（语音）' if sent_voice else '')
                         _recent.append({'group': group, 'text': result['text'], 'time': int(time.time())})
                     break
         except Exception as exc:

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
+from typing import Optional
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
@@ -12,7 +13,7 @@ from sqlalchemy import func, select
 
 from ..config import DATA_DIR
 from ..database import SessionLocal
-from ..models import Group, Member, Message
+from ..models import Group, Member, Message, Setting
 from ..services import napcat
 
 router = APIRouter()
@@ -493,6 +494,45 @@ def companion_settings(payload:CompanionSettings):
     return companion.save(payload.model_dump())
 
 
+class VoiceSettings(BaseModel):
+    # 全部可选：只更新前端本次显式传入的字段，避免默认值覆盖其它设置
+    enabled: Optional[bool] = None
+    zhiyan_on: Optional[bool] = None   # 知言：语音开 / 文字关
+    whale_on: Optional[bool] = None    # 蓝鲸鲸：语音开 / 文字关
+    mode: Optional[str] = None         # auto=每条回复都发语音；manual=仅口令触发
+    zhiyan_voice: Optional[str] = None
+    whale_voice: Optional[str] = None
+
+
+@router.get('/companion/voice-settings')
+def companion_voice_state():
+    from ..services import companion, tts
+    from ..config import DATA_DIR
+    return {**companion.voice_settings(), 'available': tts.available(),
+            'voice_source': tts.voice_source(),
+            'voice_options': tts.VOICE_OPTIONS}
+
+
+@router.post('/companion/voice-settings')
+def companion_voice_save(payload: VoiceSettings):
+    from ..services import companion
+    # 只传显式给出的字段，避免 None 覆盖已有设置
+    return companion.save_voice({k: v for k, v in payload.model_dump().items() if v is not None})
+
+
+@router.post('/companion/voice-test')
+def companion_voice_test(payload: dict):
+    """试听：把一段文本合成 silk，返回 base64 供前端 <audio> 播放（不落库不发群）。"""
+    from ..services import tts
+    import base64
+    text = str(payload.get('text') or '你好呀，我是知言，很高兴认识你。')[:200]
+    persona = payload.get('persona') if payload.get('persona') in ('whale', 'zhiyan') else 'zhiyan'
+    silk = tts.synthesize(text, persona=persona)
+    if not silk:
+        raise HTTPException(400, '语音合成失败，请检查网络或依赖')
+    return {'audio': base64.b64encode(silk).decode(), 'format': 'silk', 'persona': persona}
+
+
 @router.post('/companion/style/refresh')
 def companion_style():
     from ..services import companion
@@ -524,19 +564,17 @@ def companion_preview(payload:CompanionMessage):
 class CompanionLocalIn(BaseModel):
     group_id: int
     message_id: int | None = None   # 不传则取该群最新一条
-    save: bool = True               # 是否把回复写成群内的机器人消息
+    save: bool = False              # 默认只预览、不落库；确认后才由 reply-confirm 落库并发群
     persona: str | None = None      # 可选：whale=蓝鲸鲸 / zhiyan=知言；不传则跟随当前设置
 
 
 @router.post('/companion/reply-imported')
 def companion_reply_imported(payload:CompanionLocalIn):
-    """让蓝鲸鲸接本地导入群里的某条消息（含假数据），并把回复落到同一群。
+    """让蓝鲸鲸/知言接本地导入群里的某条消息，先生成预览（不落库、不发群）。
 
-    与实时 QQ 群路径独立：这里读本地 messages 表，回复也写回本地库，
-    因此导入的聊天记录同样能“叫得动”蓝鲸鲸，在工作台历史消息里可见。
+    用户点「确认发送」后再调 reply-confirm 落库并按文字/语音设置发到 QQ 群。
     """
     from ..services import companion
-    from datetime import datetime
     with SessionLocal() as db:
         group = db.get(Group, payload.group_id)
         if not group: raise HTTPException(404,'群不存在')
@@ -561,7 +599,7 @@ def companion_reply_imported(payload:CompanionLocalIn):
     try:
         if persona == 'zhiyan':
             result = companion._reply_zhiyan(text, context)
-        elif payload.persona == 'whale':
+        elif persona == 'whale':
             result = companion._reply_whale(text, context)
         else:
             result = companion.reply(text, context)
@@ -569,24 +607,95 @@ def companion_reply_imported(payload:CompanionLocalIn):
         raise HTTPException(400,str(exc))
     saved = None
     if payload.save:
-        with SessionLocal() as db:
-            bot_msg = Message(
-                group_id=payload.group_id,
-                member_id=None,
-                anon_name=bot_name,
-                ts=datetime.now(),
-                content=result['text'],
-                msg_type='text',
-                sentiment='neutral',
-                sentiment_score=0.0,
-                char_len=len(result['text']),
-                hour=datetime.now().hour,
-                weekday=datetime.now().weekday(),
-            )
-            db.add(bot_msg)
-            grp = db.get(Group, payload.group_id)
-            grp.msg_count = (grp.msg_count or 0) + 1
-            db.commit()
-            db.refresh(bot_msg)
-            saved = {'id': bot_msg.id, 'ts': bot_msg.ts.strftime('%Y-%m-%d %H:%M')}
-    return {**result, 'source_message': {'id': target.id, 'content': text[:200]}, 'saved': saved}
+        saved = _save_bot_reply(payload.group_id, result['text'], persona)
+    return {**result, 'source_message': {'id': target.id, 'content': text[:200]}, 'saved': saved,
+            'persona': persona, 'bot_name': bot_name}
+
+
+def _save_bot_reply(group_id: int, text: str, persona: str | None = None):
+    """把机器人回复写进指定群的历史消息（蓝鲸鲸 / 知言分别署名）。"""
+    from datetime import datetime
+    from ..services import companion
+    cfg = companion.settings()
+    persona = persona if persona in ('whale', 'zhiyan') else (cfg.get('persona') or 'whale')
+    bot_name = '知言' if persona == 'zhiyan' else cfg['name']
+    with SessionLocal() as db:
+        grp = db.get(Group, group_id)
+        if not grp:
+            raise HTTPException(404, '群不存在')
+        now = datetime.now()
+        bot_msg = Message(
+            group_id=group_id, member_id=None, anon_name=bot_name, ts=now,
+            content=text, msg_type='text', sentiment='neutral', sentiment_score=0.0,
+            char_len=len(text), hour=now.hour, weekday=now.weekday(),
+        )
+        db.add(bot_msg)
+        grp.msg_count = (grp.msg_count or 0) + 1
+        db.commit()
+        db.refresh(bot_msg)
+        return {'id': bot_msg.id, 'ts': now.strftime('%Y-%m-%d %H:%M'),
+                'persona': persona, 'name': bot_name}
+
+
+class CompanionConfirmIn(BaseModel):
+    group_id: int
+    text: str
+    persona: str | None = None
+    message_id: int | None = None
+
+
+def _qq_group_for_local(group_id: int):
+    """本地群 → 绑定的真实 QQ 群号（由 qq_history_group:<群号> 设置映射）。"""
+    with SessionLocal() as db:
+        rows = db.scalars(select(Setting).where(Setting.value == str(group_id))).all()
+    for row in rows:
+        key = row.key or ''
+        if key.startswith('qq_history_group:'):
+            return key.split(':', 1)[1]
+    return ''
+
+
+def _deliver_to_qq(group_id: int, text: str, persona: str = ''):
+    """确认后把接话回复发到绑定的 QQ 群：按主页语音/文字设置决定发语音还是文字。"""
+    from ..services import companion, napcat as _napcat, tts
+    qq_gid = _qq_group_for_local(group_id)
+    if not qq_gid:
+        return {'sent': False, 'qq_group': '', 'via': '', 'error': '这个群是本地导入的存档群，还没绑定真实 QQ 群'}
+    try:
+        if not _napcat.online():
+            return {'sent': False, 'qq_group': qq_gid, 'via': '', 'error': 'QQ 机器人未登录，请先在「隔离 QQ」里扫码'}
+        # 发之前把机器人本号的群名片改成对应角色名（蓝鲸鲸 / 知言）
+        try:
+            card = '知言' if persona == 'zhiyan' else (companion.settings().get('name') or '蓝鲸鲸')
+            info = _napcat.self_info() or {}
+            uin = str(info.get('user_id') or info.get('uin') or '')
+            if uin:
+                _napcat.set_group_card(qq_gid, uin, card)
+        except Exception:
+            pass
+        # 按主页设置决定语音 / 文字（与群聊自动回复一致）
+        vs = companion.voice_settings()
+        role_key = 'zhiyan_on' if persona == 'zhiyan' else 'whale_on'
+        voice_on = bool(vs.get('enabled')) and bool(vs.get(role_key)) and (vs.get('mode') == 'auto')
+        if voice_on and tts.available():
+            voice = vs.get('zhiyan_voice') if persona == 'zhiyan' else vs.get('whale_voice')
+            silk = tts.synthesize(text, persona=persona, voice=voice)
+            if silk:
+                _napcat.send_voice(qq_gid, silk)
+                return {'sent': True, 'qq_group': qq_gid, 'via': 'voice', 'error': ''}
+            # 语音合成失败 → 降级为文字
+        _napcat.send_message(qq_gid, text)
+        return {'sent': True, 'qq_group': qq_gid, 'via': 'text', 'error': ''}
+    except Exception as exc:
+        return {'sent': False, 'qq_group': qq_gid, 'via': '', 'error': str(exc)[:200]}
+
+
+@router.post('/companion/reply-confirm')
+def companion_reply_confirm(payload: CompanionConfirmIn):
+    """用户预览确认后：把回复写入本地群历史，并按文字/语音设置发到 QQ 群。"""
+    text = (payload.text or '').strip()
+    if not text or len(text) > 4000:
+        raise HTTPException(400, '回复内容不能为空（且不超过4000字）')
+    saved = _save_bot_reply(payload.group_id, text, payload.persona)
+    delivery = _deliver_to_qq(payload.group_id, text, saved.get('persona') or '')
+    return {'saved': saved, 'delivered': bool(delivery.get('sent')), 'delivery': delivery}
